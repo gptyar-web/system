@@ -245,7 +245,7 @@ function modal(title, body, onSubmit, submitText="ذخیره"){
   $("#modalBody").querySelectorAll("[data-date-picker]").forEach(root=>{
     const target=$("#"+root.dataset.target);if(target&&!target.value)target.value=root.dataset.initial||"";
     if(root.dataset.mounted)return;root.dataset.mounted="true";
-    mountJalaliPicker(root.id,root.dataset.target,new Date(root.dataset.initial||Date.now()),true);
+    mountJalaliPicker(root.id,root.dataset.target,new Date(root.dataset.initial||Date.now()),true,root.dataset.required!=='false');
   });
 }
 function num(v){if(v===""||v===null||v===undefined)return null; const n=Number(toEnDigits(v)); if(Number.isNaN(n)||n<0||n>20) throw new Error("نمره باید بین ۰ تا ۲۰ باشد."); return n;}
@@ -1867,15 +1867,15 @@ function firstPersianMonthDay(date){
   while(persianDateParts(d).day!==1&&guard-->0)d.setDate(d.getDate()-1);
   return d;
 }
-function mountJalaliPicker(containerId,hiddenId,initialDate=new Date(),dateOnly=false){
+function mountJalaliPicker(containerId,hiddenId,initialDate=new Date(),dateOnly=false,hasInitialSelection=true){
   const root=document.getElementById(containerId), hidden=document.getElementById(hiddenId);
   if(!root||!hidden)return;
-  let selected=new Date(initialDate), anchor=new Date(initialDate), time="23:59";
+  let selected=new Date(initialDate), anchor=new Date(initialDate), time="23:59",hasSelection=!dateOnly||hasInitialSelection;
   selected.setHours(12,0,0,0);anchor.setHours(12,0,0,0);
   const sync=()=>{
     const [h,m]=toEnDigits(time).split(":").map(Number);
     const d=new Date(selected);d.setHours(Number.isFinite(h)?h:23,Number.isFinite(m)?m:59,0,0);
-    hidden.value=dateOnly?selected.toISOString().slice(0,10):d.toISOString();
+    hidden.value=dateOnly?(hasSelection?selected.toISOString().slice(0,10):""):d.toISOString();
     const out=root.querySelector(".jalali-selected");
     if(out)out.textContent=dateOnly?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"full",timeZone:"Asia/Tehran"}).format(selected):`${new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"full",timeZone:"Asia/Tehran"}).format(d)} — ساعت ${toFaDigits(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"))}`;
   };
@@ -1888,11 +1888,11 @@ function mountJalaliPicker(containerId,hiddenId,initialDate=new Date(),dateOnly=
     }
     root.innerHTML=`<div class="jalali-head"><button type="button" class="icon-btn prev-month">‹</button><strong>${new Intl.DateTimeFormat("fa-IR-u-ca-persian",{month:"long",year:"numeric"}).format(first)}</strong><button type="button" class="icon-btn next-month">›</button></div>
       <div class="week-row">${["ش","ی","د","س","چ","پ","ج"].map(x=>`<span>${x}</span>`).join("")}</div>
-      <div class="days-grid">${Array(offset).fill('<span></span>').join("")}${days.map(day=>{const pp=persianDateParts(day),active=day.toDateString()===selected.toDateString();return `<button type="button" data-ts="${day.getTime()}" class="${active?"selected":""}">${pp.day}</button>`}).join("")}</div>
+      <div class="days-grid">${Array(offset).fill('<span></span>').join("")}${days.map(day=>{const pp=persianDateParts(day),active=hasSelection&&day.toDateString()===selected.toDateString();return `<button type="button" data-ts="${day.getTime()}" class="${active?"selected":""}">${pp.day}</button>`}).join("")}</div>
       ${dateOnly?'<div class="jalali-selected"></div>':`<div class="jalali-time"><label><span>ساعت</span><input class="jalali-time-input" inputmode="numeric" value="${time}"></label><div class="jalali-selected"></div></div>`}`;
     root.querySelector(".prev-month").onclick=()=>{const x=firstPersianMonthDay(anchor);x.setDate(x.getDate()-1);anchor=x;render()};
     root.querySelector(".next-month").onclick=()=>{const x=new Date(days[days.length-1]);x.setDate(x.getDate()+1);anchor=x;render()};
-    root.querySelectorAll(".days-grid button").forEach(b=>b.onclick=()=>{selected=new Date(Number(b.dataset.ts));anchor=new Date(selected);render();sync()});
+    root.querySelectorAll(".days-grid button").forEach(b=>b.onclick=()=>{selected=new Date(Number(b.dataset.ts));anchor=new Date(selected);hasSelection=true;render();sync()});
     if(!dateOnly)root.querySelector(".jalali-time-input").oninput=e=>{time=e.target.value;sync()};
     sync();
   };
