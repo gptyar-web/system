@@ -707,12 +707,10 @@ async function loadScoreGrid(){
   const memberships=state.classStudents.filter(x=>x.class_id===classId), ids=memberships.map(x=>x.student_id);
   const faCollator=new Intl.Collator("fa-IR",{usage:"sort",sensitivity:"base",ignorePunctuation:true,numeric:false});
   const normalizeFa=value=>String(value||"").normalize("NFC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200f\u200e]/g," ").trim().replace(/\s+/g," ");
-  // The profiles table stores full_name only (no separate family_name column).
-  // For school rosters, use the final name token as the surname (e.g. «علی اکبر نجاری» → «نجاری»).
-  const familyName=fullName=>normalizeFa(fullName).split(" ").filter(Boolean).at(-1)||"";
+  // Sort using the exact first_name and last_name columns imported from the official Excel roster.
   const students=state.profiles.filter(p=>ids.includes(p.id)&&p.role==="student")
-    .sort((a,b)=>faCollator.compare(familyName(a.full_name),familyName(b.full_name))
-      ||faCollator.compare(normalizeFa(a.full_name),normalizeFa(b.full_name))
+    .sort((a,b)=>faCollator.compare(normalizeFa(a.last_name),normalizeFa(b.last_name))
+      ||faCollator.compare(normalizeFa(a.first_name),normalizeFa(b.first_name))
       ||String(a.id).localeCompare(String(b.id)));
   const {data:scores,error}=await state.sb.from("scores").select("*").eq("class_id",classId).eq("subject_id",subjectId).eq("period",period);
   if(error)throw error; const sm=new Map((scores||[]).map(s=>[s.student_id,s]));
