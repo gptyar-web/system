@@ -244,6 +244,75 @@ function showOnlyView(view){
 }
 
 document.addEventListener("DOMContentLoaded", init);
+const symbols={
+  "dashboard": "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
+  "users": "M8 3a4 4 0 1 1 0 8 4 4 0 1 1 0-8M1 21v-2a7 6 0 0 1 14 0v2M16 4q6 3 0 7m1 3q5 1 5 7",
+  "structure": "M2 9l10-6 10 6M4 10v10h16V10M9 20v-6h6v6M12 8v1",
+  "assignments": "M4 7h16l-4-4M20 17H4l4 4",
+  "scores": "M4 3h16v18H4zM8 9l2 2 5-5M8 16h8",
+  "homework": "M4 3h16v18H4zM8 8h8M8 12h8M8 16h4",
+  "announcements": "M3 9h6l11-5v16L9 15H3zM6 15l1 5h4l-1-4M9 9v6",
+  "settings": "M4 7h4m4 0h8M4 17h8m4 0h4M8 4h4v6H8zM12 14h4v6h-4z",
+  "calendar": "M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M8 15h1m5 0h1",
+  "timetable": "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M12 7v5l4 2",
+  "notifications": "M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4",
+  "attendance": "M3 6l2 2 4-5M3 16l2 2 4-5M12 7h9m-9 10h9",
+  "reports": "M3 3v18h18M8 16v-5m5 5V5m5 11V8",
+  "search": "M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6",
+  "security": "M12 2l9 4v5q0 7-9 11-9-4-9-11V6zM8 12l3 3 5-6",
+  "behavior": "M12 2l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z",
+  "appointments": "M3 4h18v13H9l-6 4zM7 9h10M7 13h5",
+  "student-profile": "M2 5h20v14H2zM5 15q3-4 6 0M8 8a2 2 0 1 0 .1 0M14 10h4m-4 4h3",
+  "extracurricular": "M2 5q5-2 10 1 5-3 10-1v15q-5-2-10 1-5-3-10-1zM12 6v15",
+  "excel": "M3 4h18v16H3zM3 9h18M3 14h18M10 4v16"
+};
+const aliases={
+  "teachers": "users",
+  "students": "users",
+  "groups": "users",
+  "classes": "structure",
+  "absences_today": "attendance",
+  "pending_homework": "homework",
+  "homeworkGrades": "scores",
+  "audit": "attendance",
+  "report": "reports",
+  "exams": "scores",
+  "forms": "homework",
+  "polls": "reports",
+  "objections": "appointments",
+  "discipline": "behavior"
+};
+function glyph(key){
+  return `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${symbols[aliases[key]||key]||symbols.homework}"/></svg>`;
+}
+function drawer(open){
+  $(".sidebar").classList.toggle("open",open);
+  $("#mobileMenuBtn").setAttribute("aria-expanded",String(open));
+  if(open) $("#closeNav").focus();
+}
+function concealPassword(){
+  $("#loginPassword").type="password";
+  $("#reveal").setAttribute("aria-pressed","false");
+}
+function navigation(items){
+  const sections=[
+    ["",["dashboard","timetable","attendance","calendar","notifications"]],
+    ["آموزش",["student-profile","teachers","groups","assignments","homework","homeworkGrades","scores","exams","report","objections","behavior","discipline"]],
+    ["ارتباطات",["announcements","forms","polls","extracurricular","appointments"]],
+    ["مدیریت مدرسه",["users","structure","excel","reports","audit","settings"]],
+    ["حساب کاربری",["search","security"]]
+  ];
+  const remaining=new Map(items);
+  const button=(route,title)=>`<button class="nav-btn${state.route===route?' active':''}" data-route="${route}">${glyph(route)}${esc(title)}</button>`;
+  const html=sections.map(([heading,routes])=>{
+    const available=routes.filter(r=>remaining.has(r));
+    if(!available.length)return "";
+    return (heading?`<strong class="nav-section">${heading}</strong>`:"")+available.map(r=>{
+      const title=remaining.get(r);remaining.delete(r);return button(r,title);
+    }).join("");
+  }).join("");
+  return html+[...remaining].map(([r,t])=>button(r,t)).join("");
+}
 let initStarted=false;
 async function init(){
   if(initStarted)return;
@@ -254,7 +323,16 @@ async function init(){
   $("#configWarning").classList.toggle("hidden",configured);
   $("#loginForm").addEventListener("submit",login);
   $("#logoutBtn").onclick=logout;
-  $("#mobileMenuBtn").onclick=()=>$(".sidebar").classList.toggle("open");
+  $("#mobileMenuBtn").onclick=()=>drawer(true);
+  $("#closeNav").onclick=$("#shade").onclick=()=>{drawer(false);$("#mobileMenuBtn").focus();};
+  document.addEventListener("keydown",ev=>{
+    if(ev.key==="Escape" && $(".sidebar").classList.contains("open"))$("#closeNav").click();
+  });
+  $("#reveal").onclick=()=>{
+    if($("#loginPassword").type==="text")return concealPassword();
+    $("#loginPassword").type="text";
+    $("#reveal").setAttribute("aria-pressed","true");
+  };
   $("#modalClose").onclick=()=>$("#modal").close();
   $("#modalCancel").onclick=()=>$("#modal").close();
   if(!configured)return;
@@ -268,7 +346,7 @@ async function init(){
 }
 
 async function login(e){
-  e.preventDefault(); if(!configured)return toast("ابتدا config.js را تنظیم کنید.",true);
+  e.preventDefault(); concealPassword(); if(!configured)return toast("ابتدا config.js را تنظیم کنید.",true);
   const nid=toEnDigits($("#loginNationalId").value.trim()), password=$("#loginPassword").value;
   if(!/^\d{10}$/.test(nid))return toast("کد ملی باید ۱۰ رقم باشد.",true);
   const btn=$("#loginForm button[type=submit]");btn.disabled=true;
@@ -370,7 +448,7 @@ function buildNav(){
     student:studentMenu
   };
   menus[state.profile.role].push(...(window.SchoolV7?.menu()||[]));
-  $("#mainNav").innerHTML=menus[state.profile.role].map(([r,t])=>`<button class="nav-btn" data-route="${r}">${t}</button>`).join("");
+  $("#mainNav").innerHTML=navigation(menus[state.profile.role]);
   $("#mainNav").querySelectorAll("button").forEach(b=>b.onclick=()=>navigate(b.dataset.route));
 }
 async function refreshRefs(force=false){
@@ -413,7 +491,7 @@ async function refreshRefs(force=false){
 async function navigate(route){
   try{await window.SchoolV7?.beforeLeave?.();}catch(e){toast(errText(e),true);return;}
   window.SchoolV7?.leave?.();
-  state.route=route; $(".sidebar").classList.remove("open");
+  state.route=route; drawer(false);
   document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.route===route));
   setLoading();
   try{
@@ -750,7 +828,7 @@ async function renderReport(){
     </div>
     <section class="report-sheet">
       <div class="report-title">
-        <div class="report-emblem">ا</div>
+        <img class="report-emblem" src="./assets/icons/logo.svg?v=2" alt="">
         <div><h2>کارنامه تحصیلی دانش‌آموز</h2><p>سامانه آموزش و پرورش استان اصفهان</p></div>
         <div class="report-year">سال تحصیلی<br><strong>${esc(myClass?.academic_year||"-")}</strong></div>
       </div>
@@ -1743,7 +1821,7 @@ function resolveObjection(id,approve,score=null){
     },"ثبت رد اعتراض");
   }
 }
-window.SystemCore={state,cfg,$,esc,toast,errText,modal,table,setPage,setLoading,faRole,faStatus,faDateTime,
+window.SystemCore={glyph,state,cfg,$,esc,toast,errText,modal,table,setPage,setLoading,faRole,faStatus,faDateTime,
   toEnDigits,toFaDigits,className,subjectName,userName,byId,ensureSheetJS,invokeFunction,
   refreshRefs,navigate,enterApp,showOnlyView,logout,renderDashboard,renderSettings,studentObjectionModal,init};
 })();

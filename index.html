@@ -3,21 +3,22 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#055451" />
   <meta name="referrer" content="no-referrer" />
   <title>سامانه آموزش و پرورش استان اصفهان</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-Variable-font-face.css">
-  <link rel="stylesheet" href="./styles.css?v=20261220" />
+  <link rel="stylesheet" href="./styles.css?v=20261220b" />
   <link rel="stylesheet" href="./styles-v7.css" />
-  <link rel="icon" href="./assets/icons/favicon.ico" sizes="any">
-  <link rel="icon" type="image/png" href="./assets/icons/favicon-32x32.png" sizes="32x32">
-  <link rel="icon" type="image/png" href="./assets/icons/favicon-16x16.png" sizes="16x16">
-  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png">
-  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./isfahan.css" />
+  <link rel="icon" href="./assets/icons/favicon.ico?v=2" sizes="any">
+  <link rel="icon" type="image/png" href="./assets/icons/favicon-32x32.png?v=2" sizes="32x32">
+  <link rel="icon" type="image/png" href="./assets/icons/favicon-16x16.png?v=2" sizes="16x16">
+  <link rel="apple-touch-icon" href="./assets/icons/apple-touch-icon.png?v=2">
+  <link rel="manifest" href="./manifest.webmanifest?v=2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./config.js"></script>
-  <script defer src="./app.js?v=20261220"></script>
+  <script defer src="./app.js?v=20261220b"></script>
   <script defer src="./js/core.js"></script>
   <script defer src="./js/auth.js"></script>
   <script defer src="./js/timetable.js"></script>
@@ -31,7 +32,7 @@
   <script defer src="./js/appointments.js"></script>
   <script defer src="./js/behavior.js"></script>
   <script defer src="./js/search.js"></script>
-  <script defer src="./js/dashboard.js"></script>
+  <script defer src="./js/dashboard.js?v=20261220b"></script>
   <script defer src="./js/reports.js"></script>
   <script defer src="./js/student-profile.js"></script>
   <script defer src="./js/admin.js"></script>
@@ -41,41 +42,38 @@
   <div id="toast" class="toast" aria-live="polite"></div>
 
   <section id="loginView" class="login-shell">
-    <div class="brand-card">
-      <img class="v7-brand-logo" src="./assets/icons/logo.svg" alt="نشان سامانه مدرسه">
-      <div>
-        <p class="eyebrow">به نام خدا</p>
-        <h1>سامانه آموزش و پرورش استان اصفهان</h1>
-        <p class="muted">مدیریت یکپارچه آموزش، ارزیابی، تکالیف و ارتباطات مدرسه</p>
+    <form id="loginForm" class="login-panel">
+      <header class="identity">
+        <img src="./assets/icons/icon-192.png?v=2" alt="" width="62" height="62">
+        <h1>سامانه آموزش و پرورش <span>استان اصفهان</span></h1>
+      </header>
+      <div class="welcome">
+        <h2>ورود به سامانه</h2>
+        <p>کد ملی و رمز عبور خود را وارد کنید.</p>
       </div>
-    </div>
-
-    <form id="loginForm" class="panel login-panel">
-      <div class="panel-head">
-        <div>
-          <h2>ورود به سامانه</h2>
-          <p class="muted">نام کاربری کد ملی شماست.</p>
-        </div>
+      <label for="loginNationalId">کد ملی</label>
+      <div class="entry">
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM6 15q2.5-3 5 0M8.5 9a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3M14 10h4m-4 4h3"/></svg>
+        <input id="loginNationalId" inputmode="numeric" autocomplete="username" maxlength="10" placeholder="کد ملی ۱۰ رقمی" required>
       </div>
-      <label>
-        <span>نام کاربری / کد ملی</span>
-        <input id="loginNationalId" inputmode="numeric" autocomplete="username" maxlength="10" required />
-      </label>
-      <label>
-        <span>رمز عبور</span>
-        <input id="loginPassword" type="password" autocomplete="current-password" required />
-      </label>
-      <button class="btn btn-primary" type="submit">ورود</button>
-      <p class="hint">در صورت فراموشی رمز با مدیر مدرسه تماس بگیرید. پس از ورود، تغییر رمز از «امنیت حساب» در دسترس است.</p>
+      <label for="loginPassword">رمز عبور</label>
+      <div class="entry">
+        <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2ZM7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>
+        <input id="loginPassword" data-machine-text spellcheck="false" autocapitalize="off" type="password" autocomplete="current-password" placeholder="رمز عبور" required>
+        <button id="reveal" type="button" aria-label="نمایش رمز عبور" aria-pressed="false"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M3 3L21 21"/></svg></button>
+      </div>
+      <button class="btn btn-primary" type="submit">ورود <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+      <p class="hint">اگر رمزتان را فراموش کرده‌اید، با مدیر مدرسه تماس بگیرید.</p>
       <div id="configWarning" class="alert alert-warning hidden">
         ابتدا مقادیر Supabase را در فایل <code>config.js</code> تنظیم کنید.
       </div>
     </form>
+    <div class="city" aria-hidden="true"><img src="./assets/isfahan.webp" fetchpriority="high" alt=""></div>
   </section>
 
   <section id="passwordView" class="password-shell hidden">
     <form id="passwordForm" class="password-card">
-      <img class="v7-brand-logo" src="./assets/icons/logo.svg" alt="نشان سامانه مدرسه">
+      <img class="v7-brand-logo" src="./assets/icons/logo.svg?v=2" alt="نشان سامانه مدرسه">
       <h1>تغییر رمز اولیه</h1>
       <p class="muted">برای ادامه استفاده از سامانه، رمز اولیه خود را تغییر دهید.</p>
       <div id="passwordFields" class="form-grid"></div>
@@ -85,13 +83,15 @@
   </section>
 
   <section id="appView" class="app-shell hidden">
-    <aside class="sidebar">
+    <button id="shade" type="button" aria-label="بستن منو" tabindex="-1"></button>
+    <aside class="sidebar" id="schoolNav" aria-label="منوی سامانه">
       <div class="sidebar-brand">
-        <img class="v7-brand-logo small" src="./assets/icons/logo.svg" alt="نشان سامانه مدرسه">
+        <img class="v7-brand-logo small" src="./assets/icons/logo.svg?v=2" alt="نشان سامانه مدرسه">
         <div>
           <strong>آموزش و پرورش اصفهان</strong>
           <small id="schoolTitle">سامانه مدرسه</small>
         </div>
+        <button type="button" id="closeNav" aria-label="بستن منو">×</button>
       </div>
       <div class="user-mini">
         <div class="avatar" id="avatar">ک</div>
@@ -109,13 +109,14 @@
 
     <main class="main">
       <header class="topbar">
-        <button id="mobileMenuBtn" class="icon-btn" aria-label="نمایش منو">☰</button>
+        <button id="mobileMenuBtn" aria-controls="schoolNav" aria-expanded="false" class="icon-btn" aria-label="نمایش منو">☰</button>
         <div>
           <h2 id="pageTitle">داشبورد</h2>
           <p id="pageSubtitle" class="muted">خلاصه وضعیت سامانه</p>
         </div>
         <div class="topbar-meta">
           <div class="v7-header-search no-print">
+            <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10a7 7 0 1 0 14 0 7 7 0 1 0-14 0M15 15l6 6"/></svg>
             <input id="globalSearch" type="search" placeholder="جست‌وجو در سامانه…" aria-label="جست‌وجوی سراسری" autocomplete="off">
             <div id="searchResults" class="v7-search-results hidden"></div>
           </div>

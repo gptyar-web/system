@@ -1,0 +1,180 @@
+/* Isfahan · shared interface */
+body{background:var(--bg)}
+.glyph{width:21px;height:21px;flex:none;stroke:currentColor;stroke-width:1.75;fill:none;stroke-linecap:round;stroke-linejoin:round}
+button:focus-visible,a:focus-visible{outline:3px solid #e0972f;outline-offset:3px}
+button,input,textarea,select{accent-color:var(--brand)}
+button{touch-action:manipulation}
+.v7-brand-logo,.v7-report-logo,.report-emblem{border-radius:22%;background:none;box-shadow:none}
+.login-shell{display:grid;grid-template-columns:1fr 1fr;min-height:100vh;min-height:100svh;background:#fffdf7;padding:clamp(16px,2vw,36px);gap:2vw}
+.city{position:relative;overflow:hidden;border-radius:30px;background:#ffe1b4}
+.city img{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;object-position:55% 48%}
+.login-panel{width:min(410px,84%);margin:auto;padding:30px 0;color:#113e39}
+.identity{display:flex;align-items:center;gap:15px;margin-bottom:clamp(32px,6vh,74px)}
+.identity img{border-radius:22%}
+.identity h1{font-size:1.13rem;margin:0;font-weight:850;line-height:1.65;color:#064c48}
+.identity h1 span{display:block;color:#526b65;font-size:.95rem;font-weight:550}
+.welcome{margin-bottom:28px}
+.welcome h2{color:#103f3b;font-size:clamp(1.8rem,2.4vw,2.2rem);font-weight:900;margin:0 0 6px}
+.welcome p{margin:0;color:var(--muted);font-size:.95rem}
+.login-panel label{font-weight:700;font-size:.91rem;margin:19px 0 8px}
+.entry,.v7-header-search{position:relative;display:flex;align-items:center}
+.entry>.glyph,.v7-header-search>.glyph{position:absolute;right:16px;color:#52756f;pointer-events:none}
+.entry input{padding:10px 49px 10px 44px;background:white;border-color:#cddbd4;min-height:55px;font-size:1rem}
+.entry input::placeholder{font-size:.88rem;color:#687d78}
+.entry input:focus{border-color:var(--brand)}
+#reveal{position:absolute;left:4px;display:grid;place-items:center;cursor:pointer;background:none;border:none;color:#536c69;width:42px;height:42px}
+#reveal[aria-pressed=true]{color:var(--brand);background:var(--brand-soft);border-radius:10px}
+.login-panel .btn{width:100%;margin:30px 0 16px;min-height:55px;border-radius:12px;font-size:1.04rem;gap:14px}
+.login-panel .hint{font-size:.82rem;text-align:center;line-height:2;color:#566c65}
+.password-shell{background:linear-gradient(#063a37a6,#063a37bf),url(assets/isfahan.webp) center 46%/cover}
+.password-card{max-width:510px}
+.password-card h1{font-size:1.5rem;margin:16px 0 8px}
+.password-card .btn+.btn{margin-top:10px}
+/* Navigation */
+.sidebar{background:#053e3c;color:#fff;padding:22px 15px;box-shadow:none;border:0;overscroll-behavior:contain}
+.sidebar-brand{padding:0 3px 18px;gap:10px}
+.sidebar-brand img{outline:1px solid #ffffff33}
+.sidebar-brand small,.user-mini small,.sidebar-version span{color:#bfdbd3}
+.user-mini{border-radius:13px;background:#ffffff0d;flex-shrink:0;margin:16px 0}
+.avatar{border-radius:50%;background:#ffe5af;color:#543812;box-shadow:none}
+#mainNav{gap:3px}
+.nav-section{padding:18px 14px 6px;color:#9acbc1;font-size:.73rem}
+.nav-btn{display:flex;align-items:center;gap:13px;color:#e3f2ed;border-radius:11px;padding:10px 14px;font-size:.85rem;font-weight:500;min-height:43px}
+.nav-btn svg{color:#94d0c3;width:19px;height:19px}
+.nav-btn:hover{background:#ffffff12;color:white}
+.nav-btn.active{background:#fff2d6;color:#063e39;font-weight:800}
+.nav-btn.active svg{color:inherit}
+#closeNav,#shade{display:none}
+.topbar{background:#ffffffed;box-shadow:none;border-color:var(--line);height:auto;min-height:86px;padding-block:12px}
+.topbar-meta{justify-content:flex-end}
+.topbar .v7-header-search input{padding-right:42px;background:#f4f7f5}
+.v7-header-search>.glyph{width:18px;right:13px}
+#todayText{border:none;background:none;box-shadow:none;padding-inline:5px}
+.icon-btn,.topbar-logout{box-shadow:none;border-radius:12px}
+.topbar h2{font-size:1.28rem}
+.topbar p{font-size:.8rem}
+@media(min-width:901px){.topbar{grid-template-columns:minmax(0,1fr) auto}}
+@media(max-width:1150px){#todayText{display:none}}
+/* Dashboard */
+.day-cover{isolation:isolate;position:relative;background:#074c49;color:#fff;padding:24px 30px;border-radius:20px;overflow:hidden;margin-bottom:20px}
+.day-cover:before{content:"";position:absolute;inset:0 auto 0 0;width:58%;z-index:-1;background:linear-gradient(90deg,transparent 30%,#074c49 100%),url(assets/isfahan.webp) center 38%/cover}
+.day-cover p{font-size:.84rem;margin:0 0 6px;color:#c6eee2}
+.day-cover h2{color:white;font-size:clamp(1.3rem,2vw,1.8rem);margin:0 0 18px;max-width:60%;overflow-wrap:anywhere}
+.day-cover button{background:#ffe0a2;color:#163f37}
+.day-cover button:hover{background:#ffcf77}
+.stats.v7-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.stat,.card,.panel{background:white;border:1px solid var(--line);box-shadow:0 3px 7px #123b3405}
+.stat{border-radius:16px;min-height:104px}
+.stat:after{display:none}
+.stat span{font-size:.82rem}
+.stat b{font-size:1.65rem;margin-top:6px;color:var(--text);line-height:1.35}
+.v7-stats .stat{display:grid;align-items:center;grid-template-columns:auto 1fr;column-gap:13px;padding:16px}
+.stat i{grid-row:1/3;display:grid;place-items:center;height:45px;width:45px;border-radius:14px;color:#07695e;background:#def6eb}
+.stat i svg{width:24px;height:24px}
+.stat:nth-child(4n+2) i{background:#fff0d3;color:#975708}
+.stat:nth-child(4n+3) i{background:#e2f1f7;color:#18607a}
+.stat:nth-child(4n) i{background:#ffebe3;color:#a34830}
+.v7-dashboard-grid .card{display:flex;flex-direction:column;margin:0;overflow:hidden}
+.v7-dashboard-grid h3{display:flex;align-items:center;gap:10px}
+.v7-dashboard-grid h3 svg{color:var(--brand)}
+.v7-dashboard-grid table{min-width:410px}
+.v7-dashboard-grid .v7-toolbar{margin:auto 0 0;padding-top:18px}
+.v7-upcoming{position:relative;padding-inline-start:21px;font-size:.88rem}
+.v7-upcoming:before{content:"";position:absolute;right:1px;top:21px;width:8px;height:8px;background:#efa83c;border-radius:50%}
+.further{margin-top:20px}
+.further .stat{min-height:90px}
+/* Common controls and school records */
+.btn{border-radius:11px;font-size:.84rem;min-height:44px}
+.btn-sm{font-size:.77rem;min-height:36px}
+.btn-primary{background:var(--brand);box-shadow:0 3px 6px #06473b14}
+.btn-primary:hover:not(:disabled){background:var(--brand-2);box-shadow:0 5px 12px #06473b1c}
+.btn:hover:not(:disabled){transform:none}
+.btn-ghost{color:var(--brand-2);border-color:#cfe0da}
+input,select,textarea{font-size:.9rem;border-color:#cfddd6;border-radius:10px}
+label>span,.field-title{font-size:.82rem}
+.card h3,.panel-head h2,.modal-head h3{color:#104c46;font-weight:800}
+.content>.card+.card{margin-top:18px}
+.table-wrap{border-radius:13px;box-shadow:none}
+th{color:#275952;background:#eaf3ee;font-size:.78rem}
+td{font-size:.84rem;border-color:#eaf0ec}
+tbody tr:nth-child(even) td{background-color:#fbfcfa}
+tbody tr:hover td{background-color:#eef9f4}
+.empty{border:1px dashed #cbdcd4;border-radius:14px;background:#fafbf8;padding:26px 14px;color:#59716d}
+.badge{font-size:.75rem}
+.alert-info,.badge.info{background:#e8f4f4;color:#195557;border-color:#c9e6e3}
+.modal-card{border-radius:18px;box-shadow:0 22px 65px #002a2638}
+dialog::backdrop{background:#082f3099;backdrop-filter:blur(4px)}
+.modal-head h3{border-inline-start:4px solid #ffbd51;padding-inline-start:10px}
+.v7-toolbar,.toolbar{row-gap:12px}
+.v7-lesson,.v7-calendar-event{border-inline-start:3px solid var(--brand);background:#e1f3ea;color:#154e47}
+.v7-calendar-week{background:#edf5ee;border-radius:10px;color:var(--brand-2)}
+.v7-choice:has(input:checked){background:var(--brand-soft);border-radius:10px}
+.v7-builder-field,.v7-question-pick,.v7-order-row,.v7-exam-question,.v7-form-field{background:#fcfdfb;border-color:var(--line)}
+.v7-notification.unread{border-radius:13px}
+.v7-search-hit:hover,.v7-choice:hover{background:#ebf6f1}
+.v7-search-results{border-radius:15px;box-shadow:var(--shadow)}
+.v7-report-heading img,.report-emblem{border-radius:12px}
+@media(max-width:1220px){
+  .v7-stats .stat{padding:13px;column-gap:9px}
+  .stat i{width:37px;height:37px}
+}
+@media(max-width:1070px){
+  .stats.v7-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:900px){
+  .sidebar:not(.open){visibility:hidden}
+  #closeNav{display:block;color:white;background:transparent;font-size:1.55rem;border:none;margin-right:auto;width:38px;cursor:pointer}
+  #shade:has(+.open){display:block;position:fixed;inset:0;background:#032b2b80;z-index:45;border:0;width:100%;height:100%}
+  .topbar{min-height:74px}
+  .identity{margin-bottom:28px}
+  .login-panel{width:90%}
+  .login-shell{grid-template-columns:1.15fr 1fr}
+  .city img{object-position:58% center}
+  .content .v7-dashboard-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:720px){
+  .login-shell{padding:0;gap:0;grid-template-columns:1fr;grid-template-rows:clamp(115px,23svh,200px) auto;align-content:start}
+  .city{grid-row:1;border-radius:0}
+  .city img{object-position:50% 33%}
+  .login-panel{position:relative;z-index:1;width:min(100%,480px);margin:-22px auto 0;padding:24px clamp(23px,6vw,40px) 28px;background:#fffdf7;border-radius:24px 24px 0 0}
+  .identity{gap:12px;margin-bottom:23px}
+  .identity img{width:50px;height:50px}
+  .identity h1{font-size:1rem}
+  .identity h1 span{font-size:.83rem}
+  .welcome h2{font-size:1.55rem}
+  .welcome p{font-size:.86rem}
+  .welcome{margin-bottom:18px}
+  .login-panel label{margin:14px 0 6px}
+  .entry input,.login-panel .btn{min-height:51px}
+  .login-panel .btn{margin:24px 0 10px}
+  .password-shell{padding:14px}
+  .password-card{padding:22px}
+  .topbar{grid-template-columns:auto minmax(0,1fr) auto;gap:10px;padding:12px 14px 63px}
+  .topbar h2{font-size:1.02rem;overflow-wrap:anywhere}
+  .topbar p{display:none}
+  .topbar .v7-header-search{position:absolute;bottom:10px;right:14px;left:14px;width:auto}
+  .v7-header-search input{min-height:40px;padding-block:7px}
+  .v7-search-results{max-width:100%;width:100%}
+  .day-cover{padding:18px;border-radius:16px}
+  .day-cover:before{width:50%;background-position:center 36%}
+  .day-cover h2{font-size:1.1rem;max-width:66%;margin-bottom:12px}
+  .day-cover p{font-size:.72rem}
+  .day-cover .btn{padding:7px 10px;font-size:.75rem}
+  .stats.v7-stats{gap:10px}
+  .v7-stats .stat{padding:12px;min-height:89px;gap:4px 8px;grid-template-columns:1fr auto}
+  .stat i{grid-row:2;grid-column:2;width:32px;height:32px;border-radius:10px}
+  .stat i svg{width:19px;height:19px}
+  .v7-stats .stat span{grid-column:1/-1;font-size:.78rem}
+  .stat b{margin:0;font-size:1.4rem}
+  .modal-head{top:-17px}
+  .modal-actions{bottom:-17px}
+  .btn{white-space:normal}
+  .v7-toolbar,.toolbar,.form-grid,.card,.panel,.v7-order-row>*{min-width:0}
+  .v7-toolbar>label,.toolbar>label{max-width:100%;min-width:0}
+  input,textarea,select{font-size:1rem;min-width:0}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation-duration:.01ms!important}
+}
+@media print{.day-cover,#shade{display:none!important}}

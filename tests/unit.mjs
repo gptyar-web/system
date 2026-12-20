@@ -13,7 +13,7 @@ const manifest=JSON.parse(await readFile('manifest.webmanifest','utf8'));assert.
 for(const [file,size] of [['favicon-16x16.png',16],['favicon-32x32.png',32],['apple-touch-icon.png',180],['icon-192.png',192],['icon-512.png',512]]){
 const bytes=await readFile('assets/icons/'+file);assert.equal(bytes.readUInt32BE(16),size);assert.equal(bytes.readUInt32BE(20),size);}
 const ico=await readFile('assets/icons/favicon.ico');assert.equal(ico.readUInt16LE(2),1);assert.equal(ico.readUInt16LE(4),3);
-const html=await readFile('index.html','utf8');for(const match of html.matchAll(/(?:src|href)="\.\/([^"#]+)"/g))await readFile(match[1]);
+const html=await readFile('index.html','utf8');for(const match of html.matchAll(/(?:src|href)="\.\/([^"#]+)"/g))await readFile(match[1].split('?')[0]);
 for(const file of ['app.js','config.js',...(await readdir('js')).map(f=>'js/'+f)])assert.equal(/sb_secret_[A-Za-z0-9]|eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]*c2VydmljZV9yb2xl/.test(await readFile(file,'utf8')),false);
 
 // Exercise the real frontend entry points with a local SDK/storage test double.
