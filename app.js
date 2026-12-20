@@ -707,7 +707,7 @@ async function loadScoreGrid(){
   const memberships=state.classStudents.filter(x=>x.class_id===classId), ids=memberships.map(x=>x.student_id);
   const faCollator=new Intl.Collator("fa",{sensitivity:"base"});
   const normalizeFa=value=>String(value||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200f]/g," ").trim().replace(/\s+/g," ");
-  const familyName=fullName=>{const parts=normalizeFa(fullName).split(" ").filter(Boolean);return parts.length>1?parts.slice(1).join(" "):parts[0]||"";};
+  const familyName=fullName=>{const parts=normalizeFa(fullName).split(" ").filter(Boolean);return parts.at(-1)||"";};
   const students=state.profiles.filter(p=>ids.includes(p.id)&&p.role==="student")
     .sort((a,b)=>faCollator.compare(familyName(a.full_name),familyName(b.full_name))||faCollator.compare(normalizeFa(a.full_name),normalizeFa(b.full_name)));
   const {data:scores,error}=await state.sb.from("scores").select("*").eq("class_id",classId).eq("subject_id",subjectId).eq("period",period);
