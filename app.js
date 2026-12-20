@@ -649,7 +649,7 @@ async function renderAssignments(){
   await refreshRefs();
   const teachers=state.profiles.filter(p=>p.role==="teacher"),students=window.SchoolV7.sortStudents(state.profiles.filter(p=>p.role==="student"));
   const ar=state.assignments.map(a=>`<tr><td>${esc(userName(a.teacher_id))}</td><td>${esc(className(a.class_id))}</td><td>${esc(subjectName(a.subject_id))}</td><td><button class="btn btn-ghost danger del-asg" data-id="${a.id}">حذف</button></td></tr>`);
-  const memberships=[...state.classStudents].sort((a,b)=>{const classOrder=className(a.class_id).localeCompare(className(b.class_id),"fa");if(classOrder)return classOrder;const pa=byId(state.profiles,a.student_id),pb=byId(state.profiles,b.student_id);return window.SchoolV7.sortStudents([pa,pb])[0]===pa?-1:1;});
+  const memberships=[...state.classStudents].sort((a,b)=>{const classOrder=className(a.class_id).localeCompare(className(b.class_id),"fa");if(classOrder)return classOrder;const pa=byId(state.profiles,a.student_id)||{},pb=byId(state.profiles,b.student_id)||{};return window.SchoolV7.sortStudents([pa,pb])[0]===pa?-1:1;});
   const csr=memberships.map(x=>`<tr><td>${esc(userName(x.student_id))}</td><td>${esc(className(x.class_id))}</td><td><button class="btn btn-ghost danger del-cs" data-c="${x.class_id}" data-s="${x.student_id}">حذف</button></td></tr>`);
   const rr=state.representatives.map(x=>`<tr><td>${esc(className(x.class_id))}</td><td>${esc(userName(x.student_id))}</td><td><button class="btn btn-ghost danger del-rep" data-c="${x.class_id}">حذف</button></td></tr>`);
   $("#content").innerHTML=`<div class="grid-2">
