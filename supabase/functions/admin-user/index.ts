@@ -31,8 +31,7 @@ function databaseSchema(): string {
   return schema;
 }
 
-// Decode only after Auth has validated this exact token. A signed AAL2 claim
-// alone can outlive unenrollment, logout or a persisted session downgrade.
+// Auth validates this token first. The database also checks the live session.
 function managerSession(token: string, userId: string, supabaseUrl: string): string {
   try {
     const parts = token.split(".");
@@ -42,12 +41,12 @@ function managerSession(token: string, userId: string, supabaseUrl: string): str
     const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (!claims || typeof claims !== "object" || Array.isArray(claims)
       || !uuid.test(userId) || claims.sub !== userId || typeof claims.session_id !== "string" || !uuid.test(claims.session_id)
-      || claims.aal !== "aal2" || claims.role !== "authenticated" || claims.aud !== "authenticated"
+      || claims.role !== "authenticated" || claims.aud !== "authenticated"
       || claims.iss !== supabaseUrl.replace(/\/$/, "") + "/auth/v1" || Object.hasOwn(claims, "client_id")
       || typeof claims.exp !== "number" || !Number.isFinite(claims.exp) || claims.exp <= Math.floor(Date.now() / 1000)) throw new Error();
     return claims.session_id;
   } catch {
-    throw new Error("MFA_REQUIRED");
+    throw new Error("UNAUTHORIZED");
   }
 }
 
@@ -154,7 +153,7 @@ Deno.serve(async (req) => {
       });
       if (sessionError || sessionReady !== true) throw new Error();
     } catch {
-      throw new Error("MFA_REQUIRED");
+      throw new Error("UNAUTHORIZED");
     }
 
     // Auth is shared across schemas. School managers may only mutate accounts
@@ -177,7 +176,7 @@ Deno.serve(async (req) => {
       return json({
         ok: true,
         manager: true,
-        mfa_aal2: true,
+        session_verified: true,
         admin_client: true,
         key_mode: Deno.env.get("SUPABASE_SECRET_KEYS") ? "new-secret-key" : "legacy-service-role",
       });

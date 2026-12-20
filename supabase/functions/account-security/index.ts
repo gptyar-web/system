@@ -22,11 +22,10 @@ function managerSession(token:string,userId:string,url:string){
     const claims=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload),x=>x.charCodeAt(0))));
     const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if(!claims||typeof claims!=='object'||Array.isArray(claims)||!uuid.test(userId)||claims.sub!==userId
-      ||typeof claims.session_id!=='string'||!uuid.test(claims.session_id)||claims.aal!=='aal2'
-      ||claims.role!=='authenticated'||claims.aud!=='authenticated'||claims.iss!==url.replace(/\/$/,'')+'/auth/v1'
+      ||typeof claims.session_id!=='string'||!uuid.test(claims.session_id)||claims.role!=='authenticated'||claims.aud!=='authenticated'||claims.iss!==url.replace(/\/$/,'')+'/auth/v1'
       ||Object.hasOwn(claims,'client_id')||typeof claims.exp!=='number'||!Number.isFinite(claims.exp)||claims.exp<=Math.floor(Date.now()/1000))throw new Error();
     return claims.session_id;
-  }catch{throw new Error('MFA_REQUIRED');}
+  }catch{throw new Error('UNAUTHORIZED');}
 }
 Deno.serve(async req=>{
   if(req.method==="OPTIONS")return new Response("ok",{headers});
@@ -47,7 +46,7 @@ Deno.serve(async req=>{
       try{
         const {data,error}=await admin.rpc("assert_manager_session",{p_user:user.user.id,p_session:sessionId});
         if(error||data!==true)throw new Error();
-      }catch{throw new Error("MFA_REQUIRED");}
+      }catch{throw new Error("UNAUTHORIZED");}
     }
     const body=await req.json();
     const current=String(body.current_password||""),password=String(body.new_password||"");
@@ -64,6 +63,6 @@ Deno.serve(async req=>{
     return response({ok:true});
   }catch(error){
     const code=error instanceof Error?error.message:"UNAUTHORIZED";
-    return response({ok:false,error:["UNAUTHORIZED","MFA_REQUIRED","WEAK_PASSWORD","WRONG_PASSWORD"].includes(code)?code:"PASSWORD_UPDATE_FAILED"});
+    return response({ok:false,error:["UNAUTHORIZED","WEAK_PASSWORD","WRONG_PASSWORD"].includes(code)?code:"PASSWORD_UPDATE_FAILED"});
   }
 });

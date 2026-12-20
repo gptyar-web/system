@@ -119,42 +119,39 @@ for(const cryptoSchema of ['public','extensions']) {
       assert.ok(policies.length>=9);assert.equal((await db.query("select count(*)::int count from pg_trigger where tgrelid='auth.users'::regclass and tgname='exam_auth_guard'")).rows[0].count,1);
     });
     await seedSchool(db);
-    await test('School account readiness and manager MFA use the separate schema',async()=>{
+    await test('School account readiness and manager access use the separate schema',async()=>{
       assert.equal(await asRole(db,'authenticated',()=>call(db,'account_ready',{}),ids.student),true);
       assert.equal(await asRole(db,'authenticated',()=>call(db,'account_ready',{}),ids.initial),false);
-      assert.equal(await asRole(db,'authenticated',()=>call(db,'is_manager',{}),ids.manager),false);
+      assert.equal(await asRole(db,'authenticated',()=>call(db,'is_manager',{}),ids.manager,'aal1'),true);
       assert.equal(await asRole(db,'authenticated',()=>call(db,'is_manager',{}),ids.manager,'aal2'),true);
       assert.equal((await db.query('select public.is_manager() value')).rows[0].value,false);
       assert.equal((await asRole(db,'authenticated',()=>db.query('select * from school.scores'),ids.initial)).rows.length,0);
     });
-    await test('Manager privilege assertions accept only the persisted verified AAL2 session',async()=>{
+    await test('Manager privilege assertions accept only the matching live session',async()=>{
       const check=(user=ids.manager,session=sessions[ids.manager])=>asRole(db,'service_role',()=>call(db,'assert_manager_session',{p_user:user,p_session:session}));
       assert.equal(await check(),true);
-      for(const [user,session] of [[null,sessions[ids.manager]],[ids.manager,null],[ids.manager,uuid(999)],[ids.manager,sessions[ids.student]],[ids.student,sessions[ids.student]],[ids.examOnly,sessions[ids.manager]]])await assert.rejects(()=>check(user,session),/MFA_REQUIRED/);
+      for(const [user,session] of [[null,sessions[ids.manager]],[ids.manager,null],[ids.manager,uuid(999)],[ids.manager,sessions[ids.student]],[ids.student,sessions[ids.student]],[ids.examOnly,sessions[ids.manager]]])await assert.rejects(()=>check(user,session),/UNAUTHORIZED/);
       for(const role of ['anon','authenticated'])await asRole(db,role,()=>assert.rejects(()=>call(db,'assert_manager_session',{p_user:ids.manager,p_session:sessions[ids.manager]}),/permission denied/),ids.manager,'aal2');
       await db.query('update school.profiles set must_change_password=true where id=$1',[ids.manager]);
       assert.equal(await check(),true); // Required for the first manager password change.
       await db.query('update school.profiles set must_change_password=false where id=$1',[ids.manager]);
-      for(const mutation of ["aal='aal1'","not_after=clock_timestamp()-interval '1 second'","factor_id=null","factor_id='"+uuid(999)+"'"]){
-        await db.query('update auth.sessions set '+mutation+' where id=$1',[sessions[ids.manager]]);await assert.rejects(()=>check(),/MFA_REQUIRED/);
+      for(const mutation of ["not_after=clock_timestamp()-interval '1 second'"]){
+        await db.query('update auth.sessions set '+mutation+' where id=$1',[sessions[ids.manager]]);await assert.rejects(()=>check(),/UNAUTHORIZED/);
         await db.query("update auth.sessions set aal='aal2',not_after=null,factor_id=$1 where id=$2",[uuid(2000),sessions[ids.manager]]);
       }
-      for(const mutation of ["status='unverified'","factor_type='phone'","user_id='"+ids.student+"'"]){
-        await db.query('update auth.mfa_factors set '+mutation+' where id=$1',[uuid(2000)]);await assert.rejects(()=>check(),/MFA_REQUIRED/);
-        await db.query("update auth.mfa_factors set status='verified',factor_type='totp',user_id=$1 where id=$2",[ids.manager,uuid(2000)]);
-      }
-      await db.query('delete from auth.mfa_factors where id=$1',[uuid(2000)]);await assert.rejects(()=>check(),/MFA_REQUIRED/);
-      await db.query("insert into auth.mfa_factors(id,user_id,status,factor_type) values($1,$2,'verified','totp')",[uuid(2000),ids.manager]);
+      await db.query("update auth.sessions set aal='aal1',factor_id=null where id=$1",[sessions[ids.manager]]);
+      await db.query('delete from auth.mfa_factors where id=$1',[uuid(2000)]);
+      assert.equal(await check(),true);
       for(const mutation of ["active=false","role='teacher'"]){
-        await db.query('update school.profiles set '+mutation+' where id=$1',[ids.manager]);await assert.rejects(()=>check(),/MFA_REQUIRED/);
+        await db.query('update school.profiles set '+mutation+' where id=$1',[ids.manager]);await assert.rejects(()=>check(),/UNAUTHORIZED/);
         await db.query("update school.profiles set active=true,role='manager' where id=$1",[ids.manager]);
       }
       for(const mutation of ["banned_until=clock_timestamp()+interval '1 hour'","deleted_at=clock_timestamp()"]){
-        await db.query('update auth.users set '+mutation+' where id=$1',[ids.manager]);await assert.rejects(()=>check(),/MFA_REQUIRED/);
+        await db.query('update auth.users set '+mutation+' where id=$1',[ids.manager]);await assert.rejects(()=>check(),/UNAUTHORIZED/);
         await db.query('update auth.users set banned_until=null,deleted_at=null where id=$1',[ids.manager]);
       }
-      await db.query('delete from auth.sessions where id=$1',[sessions[ids.manager]]);await assert.rejects(()=>check(),/MFA_REQUIRED/);
-      await db.query("insert into auth.sessions(id,user_id,aal,factor_id) values($1,$2,'aal2',$3)",[sessions[ids.manager],ids.manager,uuid(2000)]);
+      await db.query('delete from auth.sessions where id=$1',[sessions[ids.manager]]);await assert.rejects(()=>check(),/UNAUTHORIZED/);
+      await db.query("insert into auth.sessions(id,user_id,aal) values($1,$2,'aal1')",[sessions[ids.manager],ids.manager]);
       assert.equal(await check(),true);
     });
     await test('Default function search paths exclude the unrelated public application',async()=>{
@@ -259,12 +256,11 @@ await test('An edited input migration cannot emit an unreviewed installation art
 await test('The additive manager-session migration works with the original public installation',async()=>{
   const db=await database();try{
     await seed(db);await migrate(db);const nativeSessions=await seedAuthSessions(db);
-    await db.exec(await readFile('supabase/migrations/20261009_manager_session_guard.sql','utf8'));
     const check=(user=publicIds.manager,session=nativeSessions[publicIds.manager].session_id)=>asRole(db,'service_role',()=>call(db,'assert_manager_session',{p_user:user,p_session:session},'public'));
     assert.equal(await check(),true);
-    await db.query("update auth.sessions set aal='aal1' where id=$1",[nativeSessions[publicIds.manager].session_id]);await assert.rejects(()=>check(),/MFA_REQUIRED/);
-    await db.query("update auth.sessions set aal='aal2' where id=$1",[nativeSessions[publicIds.manager].session_id]);
-    await db.query('delete from auth.mfa_factors where id=$1',[nativeSessions[publicIds.manager].factor_id]);await assert.rejects(()=>check(),/MFA_REQUIRED/);
+    await db.query("update auth.sessions set aal='aal1',factor_id=null where id=$1",[nativeSessions[publicIds.manager].session_id]);
+    await db.query('delete from auth.mfa_factors where id=$1',[nativeSessions[publicIds.manager].factor_id]);
+    assert.equal(await check(),true);
     for(const role of ['anon','authenticated'])await asRole(db,role,()=>assert.rejects(()=>call(db,'assert_manager_session',{p_user:publicIds.manager,p_session:nativeSessions[publicIds.manager].session_id},'public'),/permission denied/),publicIds.manager,'aal2');
   }finally{await db.close();}
 });

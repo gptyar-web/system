@@ -18,7 +18,7 @@ const update=(userId,password)=>({action:'update',user_id:userId,national_id:'00
 async function invoke(body,scenario={}){
   let handler;
   const clients=[],queries=[],mutations=[],sessionChecks=[];
-  const token=scenario.token??jwt({sub:actor,session_id:session,aal:scenario.aal||'aal2',role:'authenticated',aud:'authenticated',iss:'https://test.invalid/auth/v1',exp:Math.floor(Date.now()/1000)+3600,...scenario.claims});
+  const token=scenario.token??jwt({sub:actor,session_id:session,aal:scenario.aal||'aal1',role:'authenticated',aud:'authenticated',iss:'https://test.invalid/auth/v1',exp:Math.floor(Date.now()/1000)+3600,...scenario.claims});
   const profiles={
     [actor]:{id:actor,role:'manager',active:true,must_change_password:false,...scenario.actor},
     [member]:{id:member,role:'teacher',active:true},
@@ -48,7 +48,7 @@ async function invoke(body,scenario={}){
   };
   const caller={auth:{
     getUser:async supplied=>{assert.equal(supplied,token);return {data:{user:scenario.invalidToken?null:{id:actor}},error:scenario.invalidToken?{}:null};},
-    mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:scenario.aal||'aal2'},error:null})},
+    mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:scenario.aal||'aal1'},error:null})},
   }};
   const env={SUPABASE_URL:'https://test.invalid',SUPABASE_ANON_KEY:'public',SUPABASE_SERVICE_ROLE_KEY:'secret',...(scenario.schema===undefined?{}:{SYSTEM_DB_SCHEMA:scenario.schema})};
   vm.runInNewContext(source,{
@@ -115,13 +115,10 @@ await test('Failed password gate prevents Auth mutation',async()=>{
   assert.equal(result.mutations.length,1);
   assert.equal(result.mutations[0].kind,'rpc');
 });
-await test('Manager still requires MFA for privileged account operations',()=>rejected(update(member),{schema:'school',aal:'aal1'},'MFA_REQUIRED'));
-await test('Retained signed AAL2 token cannot reset a password after its factor is removed',()=>rejected(update(member,'NewPassword123!'),{schema:'school',sessionError:{message:'factor removed'}},'MFA_REQUIRED'));
-await test('Retained signed AAL2 token cannot create users after session downgrade',()=>rejected({action:'create',national_id:'0000000004',full_name:'New student',role:'student'},{schema:'school',sessionError:{message:'persisted session is aal1'}},'MFA_REQUIRED'));
-await test('Retained signed AAL2 token cannot delete after logout removes its session',()=>rejected({action:'delete',user_id:member},{schema:'school',sessionError:{message:'session removed'}},'MFA_REQUIRED'));
-await test('Persisted expired session rejects identity changes before any mutation',()=>rejected(update(member),{schema:'school',sessionError:{message:'session expired'}},'MFA_REQUIRED'));
+await test('Retained signed token cannot delete after logout removes its session',()=>rejected({action:'delete',user_id:member},{schema:'school',sessionError:{message:'session removed'}},'UNAUTHORIZED'));
+await test('Persisted expired session rejects identity changes before any mutation',()=>rejected(update(member),{schema:'school',sessionError:{message:'session expired'}},'UNAUTHORIZED'));
 await test('Unavailable or nontrue manager-session proof fails closed',async()=>{
-  for(const scenario of [{sessionReady:false},{sessionReady:null},{sessionThrows:true}])await rejected(update(member),{schema:'school',...scenario},'MFA_REQUIRED');
+  for(const scenario of [{sessionReady:false},{sessionReady:null},{sessionThrows:true}])await rejected(update(member),{schema:'school',...scenario},'UNAUTHORIZED');
 });
 await test('Only the verified native JWT session and user are sent to the proof RPC',async()=>{
   const result=await invoke({action:'health',user_id:foreign,session_id:foreign},{schema:'school'});
@@ -129,15 +126,16 @@ await test('Only the verified native JWT session and user are sent to the proof 
   assert.deepEqual(result.sessionChecks,[{p_user:actor,p_session:session}]);
   assert.equal(result.mutations.length,0);
 });
-await test('Current manager-session proof preserves the existing MFA policy without an age cutoff',async()=>{
-  const result=await invoke({action:'health'},{schema:'school',claims:{amr:[{method:'totp',timestamp:Math.floor(Date.now()/1000)-86400}]}});
+await test('Password-only manager session passes the live session check',async()=>{
+  const result=await invoke({action:'health'},{schema:'school',aal:'aal1'});
+  assert.equal(result.result.session_verified,true);
   assert.equal(result.result.ok,true);
   assert.deepEqual(result.sessionChecks,[{p_user:actor,p_session:session}]);
 });
 await test('Invalid signed manager metadata is rejected before session proof or mutation',async()=>{
-  for(const claims of [{sub:foreign},{session_id:undefined},{session_id:'not-a-uuid'},{aal:'aal1'},{role:'service_role'},{aud:'foreign-app'},{iss:'https://other.invalid/auth/v1'},{client_id:foreign},{exp:0},{exp:undefined}]){
+  for(const claims of [{sub:foreign},{session_id:undefined},{session_id:'not-a-uuid'},{role:'service_role'},{aud:'foreign-app'},{iss:'https://other.invalid/auth/v1'},{client_id:foreign},{exp:0},{exp:undefined}]){
     const result=await invoke(update(member),{schema:'school',claims});
-    assert.deepEqual(result.result,{ok:false,error:'MFA_REQUIRED'});
+    assert.deepEqual(result.result,{ok:false,error:'UNAUTHORIZED'});
     assert.equal(result.sessionChecks.length,0);
     assert.equal(result.mutations.length,0);
   }
@@ -145,7 +143,7 @@ await test('Invalid signed manager metadata is rejected before session proof or 
 await test('Malformed signed JWT payload is rejected before session proof or mutation',async()=>{
   for(const token of ['not-a-jwt','header.invalid-json.signature','header.bnVsbA.signature']){
     const result=await invoke(update(member),{schema:'school',token});
-    assert.deepEqual(result.result,{ok:false,error:'MFA_REQUIRED'});
+    assert.deepEqual(result.result,{ok:false,error:'UNAUTHORIZED'});
     assert.equal(result.sessionChecks.length,0);
     assert.equal(result.mutations.length,0);
   }

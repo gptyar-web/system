@@ -41,7 +41,6 @@ async function configuredApp(settings={},stored={}){
     auth:{
       getSession:async()=>({data:{session:{user:{id:userId},access_token:'unit-session'}}}),onAuthStateChange:()=>{},
       signOut:async options=>{signOutCalls.push(options);return {};},
-      mfa:{getAuthenticatorAssuranceLevel:async()=>({data:{currentLevel:'aal1'}}),listFactors:async()=>({data:{totp:[{id:'unit-factor',status:'verified'}]}})}
     },
     storage:{from:bucket=>({
       createSignedUrl:async file=>{storageCalls.push({bucket,action:'sign',file});return {data:{signedUrl:'https://storage.test/signed'}};},
@@ -96,7 +95,6 @@ try{
   // Exercise the actual logout and failed-authentication paths. A second app on
   // the same native Auth project must keep its independently signed-in session.
   for(const [app,scope] of [[initial,undefined],[school,'local']]){
-    const previousMfa=app.sdk.auth.mfa;
     await app.w.SystemCore.logout();
     assert.equal(app.signOutCalls.at(-1)?.scope,scope,'Ordinary logout should respect isolated-school versus legacy session scope.');
     assert.equal(app.w.document.querySelector('#loginView').classList.contains('hidden'),false);
@@ -104,17 +102,10 @@ try{
     await app.w.SystemCore.enterApp();
     assert.equal(app.signOutCalls.at(-1)?.scope,scope,'Rejected school access must not globally sign out another application.');
     app.profile.active=true;app.profile.role='manager';
-    app.sdk.auth.mfa={getAuthenticatorAssuranceLevel:async()=>({error:new Error('Unavailable MFA context')})};
     await app.w.SystemCore.enterApp();
-    assert.equal(app.signOutCalls.at(-1)?.scope,scope,'Failed MFA must use the same session boundary.');
-    app.sdk.auth.mfa=previousMfa;app.w.SystemCore.state.profile=app.profile;
-    const pending=app.w.SystemCore.ensureManagerMfa();
-    const cancel=app.w.document.querySelector('#mfaLogout');
-    for(let i=0;i<10&&typeof cancel.onclick!=='function';i++)await new Promise(resolve=>setTimeout(resolve,0));
-    assert.equal(typeof cancel.onclick,'function','The real MFA challenge must expose its cancellation action.');
-    await cancel.onclick();assert.equal(await pending,false);
-    assert.equal(app.signOutCalls.at(-1)?.scope,scope,'Cancelled MFA must not revoke independently signed-in sessions.');
-    assert.equal(app.signOutCalls.length,4,'All four logout paths should execute exactly one SDK sign-out.');
+    assert.equal(app.signOutCalls.length,2);
+    assert.equal(app.w.document.querySelector('#appView').classList.contains('hidden'),false);
+    assert.equal(app.w.document.querySelector('#mfaView'),null);
   }
 }finally{for(const app of localApps)app.dom.window.close();}
-console.log('Unit checks passed: Jalali leap days, report averages, icon sizes, manifest paths, public client configuration, schema/project cache isolation, configured assignment storage, isolated Auth persistence, and ordinary/rejected/MFA logout scope.');
+console.log('Unit checks passed: Jalali leap days, report averages, icon sizes, manifest paths, public client configuration, schema/project cache isolation, configured assignment storage, isolated Auth persistence, and logout scope and manager sign-in.');

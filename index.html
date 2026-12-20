@@ -8,7 +8,7 @@
   <title>سامانه آموزش و پرورش استان اصفهان</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-Variable-font-face.css">
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261220" />
   <link rel="stylesheet" href="./styles-v7.css" />
   <link rel="icon" href="./assets/icons/favicon.ico" sizes="any">
   <link rel="icon" type="image/png" href="./assets/icons/favicon-32x32.png" sizes="32x32">
@@ -17,7 +17,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./config.js"></script>
-  <script defer src="./app.js"></script>
+  <script defer src="./app.js?v=20261220"></script>
   <script defer src="./js/core.js"></script>
   <script defer src="./js/auth.js"></script>
   <script defer src="./js/timetable.js"></script>
@@ -73,55 +73,8 @@
     </form>
   </section>
 
-  <section id="mfaView" class="mfa-shell hidden" aria-live="polite">
-    <div class="mfa-card">
-      <div class="mfa-brand">
-        <img class="v7-brand-logo" src="./assets/icons/logo.svg" alt="نشان سامانه مدرسه">
-        <div>
-          <p class="eyebrow">امنیت حساب مدیر</p>
-          <h1>تأیید دومرحله‌ای با Ente Auth</h1>
-          <p class="muted" id="mfaSubtitle">برای ادامه ورود، کد یک‌بارمصرف را وارد کنید.</p>
-        </div>
-      </div>
-
-      <div id="mfaSetupBox" class="mfa-setup hidden">
-        <div class="mfa-setup-grid">
-          <div class="mfa-qr-wrap">
-            <img id="mfaQrImage" alt="QR احراز هویت دومرحله‌ای" />
-            <small>QR را در Ente Auth اسکن کنید.</small>
-          </div>
-          <div class="mfa-secret-wrap">
-            <span>یا کلید راه‌اندازی را دستی وارد کنید</span>
-            <code id="mfaSecret" data-machine-text></code>
-            <div class="actions">
-              <button id="copyMfaSecret" class="btn btn-ghost" type="button">کپی کلید</button>
-              <a id="openMfaUri" class="btn btn-ghost" href="#" rel="noopener">باز کردن در Authenticator</a>
-            </div>
-          </div>
-        </div>
-        <div class="alert alert-info">
-          بعد از اتصال Ente Auth، کد ۶ رقمی نمایش‌داده‌شده در برنامه را پایین وارد کنید تا اتصال تأیید شود.
-        </div>
-      </div>
-
-      <form id="mfaForm" class="mfa-form">
-        <label>
-          <span>کد ۶ رقمی Ente Auth</span>
-          <input id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" required />
-        </label>
-        <button id="mfaSubmit" class="btn btn-primary full" type="submit">تأیید و ورود</button>
-        <button id="mfaLogout" class="btn btn-ghost full" type="button">لغو و خروج</button>
-      </form>
-
-      <div class="mfa-security-note">
-        <strong>فقط حساب مدیر</strong>
-        <span>معلمان و دانش‌آموزان با همان روش ورود قبلی وارد می‌شوند.</span>
-      </div>
-    </div>
-  </section>
-
-  <section id="passwordView" class="mfa-shell hidden">
-    <form id="passwordForm" class="mfa-card">
+  <section id="passwordView" class="password-shell hidden">
+    <form id="passwordForm" class="password-card">
       <img class="v7-brand-logo" src="./assets/icons/logo.svg" alt="نشان سامانه مدرسه">
       <h1>تغییر رمز اولیه</h1>
       <p class="muted">برای ادامه استفاده از سامانه، رمز اولیه خود را تغییر دهید.</p>

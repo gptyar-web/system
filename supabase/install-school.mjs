@@ -15,6 +15,7 @@ export const sources = Object.freeze([
   ['supabase/migrations/20261002_system_v7_03_community.sql', '8767b83c71b50283498799e7c1b4ea650b4e625bd343cb314ed35372a4a1f2ab'],
   ['supabase/migrations/20261002_system_v7_04_integrations.sql', '97f8d1626b4154cfd9b7b7407056b1836834701257ca1a18ce99cb6363739ae3'],
   ['supabase/migrations/20261009_manager_session_guard.sql', '3304b22a56a6d3cea271a9370f2fe3e8a5a4a5190251bc90d686d94730d94a81'],
+  ['supabase/migrations/20261220_manager_password_login.sql', '3430c9f0eb28971665e1ff2557c2eab98e3801cd2c8349b4fd348d41b6770edf'],
 ].map(([file, hash]) => Object.freeze({ file, sha256: hash })));
 
 const preflight = `
@@ -131,8 +132,8 @@ begin
   if not exists(select 1 from school.profiles where id=p_user and role in ('teacher','student')) then raise exception 'ACCESS_DENIED'; end if;
   claims_before:=current_setting('request.jwt.claims',true);
   audit_before:=current_setting('system.audit_actor',true);
-  -- AAL2 was verified by the service-only Edge boundary, as for profile edits.
-  perform set_config('request.jwt.claims',jsonb_build_object('sub',p_actor,'role','authenticated','aal','aal2')::text,true);
+  -- The live manager session was verified by the service-only Edge boundary, as for profile edits.
+  perform set_config('request.jwt.claims',jsonb_build_object('sub',p_actor,'role','authenticated','aal','aal1')::text,true);
   perform set_config('system.audit_actor',p_actor::text,true);
   insert into school.audit_logs(user_id,action,table_name,record_id)
     values(p_actor,'SCHOOL_ACCESS_REMOVED','profiles',p_user::text);
