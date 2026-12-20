@@ -1502,7 +1502,22 @@ async function renderTeacherExcelImport(){
     <div id="teacherExcelPreview" class="excel-preview muted">هنوز فایلی انتخاب نشده است.</div>
     <div class="toolbar"><button class="btn btn-ghost" id="previewTeacherExcel" type="button">بررسی فایل</button><button class="btn btn-primary" id="startTeacherImport" type="button" disabled>ثبت دبیران</button></div></div>`;
   let rows=[];const fileInput=$("#teacherExcelFile"),preview=$("#teacherExcelPreview"),submit=$("#startTeacherImport");
-  $("#previewTeacherExcel").onclick=async()=>{
+  const inspectTeacherFile=async()=>{
+    const file=fileInput.files?.[0];if(!file)throw new Error("ابتدا فایل اکسل را انتخاب کنید.");
+    if(file.size>12*1024*1024)throw new Error("حجم فایل باید کمتر از ۱۲ مگابایت باشد.");
+    preview.textContent="فایل انتخاب شد: "+file.name+" — در حال خواندن فایل…";
+    const XLSX=await ensureSheetJS(),wb=XLSX.read(await file.arrayBuffer(),{type:"array",raw:false}),ws=wb.Sheets[wb.SheetNames[0]];
+    rows=XLSX.utils.sheet_to_json(ws,{defval:"",raw:false});if(!rows.length)throw new Error("فایل خالی است یا شیت اول داده‌ای ندارد.");
+    const headers=Object.keys(rows[0]),nameKey=headers.find(x=>normalizeTeacherHeader(x)==="نام"),codeKey=headers.find(x=>normalizeTeacherHeader(x)==="کد معلم (نام کاربری)");
+    if(!nameKey||!codeKey)throw new Error("ستون‌های «نام» و «کد معلم (نام کاربری)» باید وجود داشته باشند. ستون‌های شناسایی‌شده: "+headers.join("، "));
+    const codes=rows.map(r=>toEnDigits(String(r[codeKey]||"").trim()));
+    const invalid=codes.filter(x=>!/^[0-9]{10}$/.test(x)).length,dupes=codes.length-new Set(codes).size,missing=rows.filter(r=>!String(r[nameKey]||"").trim()).length;
+    if(invalid||dupes||missing)throw new Error(`کد معلم نامعتبر: ${invalid}، تکراری: ${dupes}، نام خالی: ${missing}.`);
+    rows=rows.map((r,i)=>({...r,__teacher_code:codes[i],__teacher_name:String(r[nameKey]).trim()}));submit.disabled=false;
+    preview.innerHTML=`<strong class="success-text">فایل معتبر است.</strong><br>${toFaDigits(rows.length)} دبیر · ${toFaDigits(headers.length)} ستون<br><small>نام کاربری و رمز اولیه هر دو کد معلم هستند. تخصیص کلاس و درس انجام نمی‌شود.</small>`;
+  };
+  fileInput.onchange=async()=>{rows=[];submit.disabled=true;try{await inspectTeacherFile();}catch(error){preview.innerHTML='<span class="error-text">'+esc(errText(error))+'</span>';toast(errText(error));}};
+  $("#previewTeacherExcel").onclick=async()=>{try{await inspectTeacherFile();}catch(error){preview.innerHTML='<span class="error-text">'+esc(errText(error))+'</span>';toast(errText(error));}};
     const file=fileInput.files?.[0];if(!file)throw new Error("ابتدا فایل اکسل را انتخاب کنید.");
     if(file.size>12*1024*1024)throw new Error("حجم فایل باید کمتر از ۱۲ مگابایت باشد.");
     const XLSX=await ensureSheetJS(),wb=XLSX.read(await file.arrayBuffer(),{type:"array",raw:false}),ws=wb.Sheets[wb.SheetNames[0]];
