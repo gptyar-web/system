@@ -705,14 +705,18 @@ async function renderScores(){
 async function loadScoreGrid(){
   const [classId,subjectId]=($("#scoreCourse").value||"|").split("|"), period=$("#scorePeriod").value||"نوبت اول";
   const memberships=state.classStudents.filter(x=>x.class_id===classId), ids=memberships.map(x=>x.student_id);
-  const faCollator=new Intl.Collator("fa",{sensitivity:"base"});
-  const normalizeFa=value=>String(value||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200f]/g," ").trim().replace(/\s+/g," ");
-  const familyName=fullName=>{const parts=normalizeFa(fullName).split(" ").filter(Boolean);return parts.at(-1)||"";};
+  const faCollator=new Intl.Collator("fa-IR",{usage:"sort",sensitivity:"base",ignorePunctuation:true,numeric:false});
+  const normalizeFa=value=>String(value||"").normalize("NFC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200f\u200e]/g," ").trim().replace(/\s+/g," ");
+  // The profiles table stores full_name only (no separate family_name column).
+  // For school rosters, use the final name token as the surname (e.g. «علی اکبر نجاری» → «نجاری»).
+  const familyName=fullName=>normalizeFa(fullName).split(" ").filter(Boolean).at(-1)||"";
   const students=state.profiles.filter(p=>ids.includes(p.id)&&p.role==="student")
-    .sort((a,b)=>faCollator.compare(familyName(a.full_name),familyName(b.full_name))||faCollator.compare(normalizeFa(a.full_name),normalizeFa(b.full_name)));
+    .sort((a,b)=>faCollator.compare(familyName(a.full_name),familyName(b.full_name))
+      ||faCollator.compare(normalizeFa(a.full_name),normalizeFa(b.full_name))
+      ||String(a.id).localeCompare(String(b.id)));
   const {data:scores,error}=await state.sb.from("scores").select("*").eq("class_id",classId).eq("subject_id",subjectId).eq("period",period);
   if(error)throw error; const sm=new Map((scores||[]).map(s=>[s.student_id,s]));
-  const rows=students.map(st=>{const s=sm.get(st.id)||{}; return `<tr data-student="${st.id}"><td>${esc(st.full_name)}</td>
+  const rows=students.map((st,index)=>{const s=sm.get(st.id)||{}; return `<tr data-student="${st.id}"><td class="row-number">${toFaDigits(index+1)}</td><td>${esc(st.full_name)}</td>
     <td><input class="score-input cont ${s.continuous_locked?"locked-input":""}" type="text" inputmode="decimal" min="0" max="20" step=".25" value="${s.continuous_score??""}" ${s.continuous_locked?"disabled":""}></td>
     <td><input class="score-input fin ${s.final_locked?"locked-input":""}" type="text" inputmode="decimal" min="0" max="20" step=".25" value="${s.final_score??""}" ${s.final_locked?"disabled":""}></td>
     <td class="score-summary">${s.lesson_score??"-"}</td><td>${s.continuous_locked?'<span class="badge warn">تکوینی قفل</span>':""} ${s.final_locked?'<span class="badge warn">پایانی قفل</span>':""}</td></tr>`;});
@@ -721,7 +725,7 @@ async function loadScoreGrid(){
   `<button class="btn btn-ghost" id="finalizeBtn">ثبت نهایی نمرات</button>`;
   $("#scoreArea").innerHTML=`<div class="card"><div class="panel-head"><div><h3>${esc(className(classId))} — ${esc(subjectName(subjectId))}</h3><p class="muted">فرمول: (تکوینی + پایانی) ÷ ۲</p></div>
   <div class="actions"><button class="btn btn-primary" id="saveScores">ثبت نمرات</button>${lockButtons}</div></div><br>
-  ${table(["دانش‌آموز","تکوینی","پایانی","نمره درس","وضعیت"],rows,"دانش‌آموزی در این کلاس ثبت نشده است.")}</div>`;
+  ${table(["ردیف","نام و نام خانوادگی","تکوینی","پایانی","نمره درس","وضعیت"],rows,"دانش‌آموزی در این کلاس ثبت نشده است.")}</div>`;
   document.querySelectorAll("#scoreArea tbody input").forEach(inp=>inp.addEventListener("input",e=>{const tr=e.target.closest("tr"),a=tr.querySelector(".cont").value,b=tr.querySelector(".fin").value;tr.querySelector(".score-summary").textContent=(a!==""&&b!=="")?((Number(toEnDigits(a))+Number(toEnDigits(b)))/2).toFixed(2):"-";}));
   $("#saveScores").onclick=()=>saveScores(classId,subjectId,period);
   if($("#finalizeBtn"))$("#finalizeBtn").onclick=()=>chooseLock(classId,subjectId,period,true,false);
