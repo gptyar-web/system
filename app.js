@@ -349,10 +349,13 @@ async function login(e){
   e.preventDefault(); concealPassword(); if(!configured)return toast("ابتدا config.js را تنظیم کنید.",true);
   const nid=toEnDigits($("#loginNationalId").value.trim()), password=$("#loginPassword").value;
   if(!/^\d{10}$/.test(nid))return toast("کد ملی باید ۱۰ رقم باشد.",true);
-  const btn=$("#loginForm button[type=submit]");btn.disabled=true;
+  const btn=$("#loginForm button[type=submit]"),status=$("#loginStatus"),original=btn.innerHTML;
+  const setStatus=(message)=>{if(status)status.textContent=message;};
+  btn.disabled=true;btn.textContent="در حال بررسی…";setStatus("در حال اتصال امن به سامانه…");
   try{
     let {data,error}=await state.sb.auth.signInWithPassword({email:`${nid}@school.local`,password});
     if(error){
+      setStatus("در حال بررسی نوع حساب…");
       const fallback=await state.sb.auth.signInWithPassword({email:`${nid}@student.school.local`,password});
       data=fallback.data;error=fallback.error;
     }
@@ -360,10 +363,15 @@ async function login(e){
       const fallback=await state.sb.auth.signInWithPassword({email:`${nid}@teacher.school.local`,password});
       data=fallback.data;error=fallback.error;
     }
-    if(error)return toast("نام کاربری یا رمز عبور نادرست است.",true);
+    if(error){setStatus("");return toast("نام کاربری یا رمز عبور نادرست است.",true);}
     $("#loginPassword").value="";
-    state.session=data.session; await enterApp();
-  }catch(error){toast(errText(error),true)}finally{btn.disabled=false;}
+    state.session=data.session;
+    setStatus("ورود تأیید شد؛ در حال دریافت اطلاعات و آماده‌سازی داشبورد…");
+    btn.textContent="در حال بارگذاری اطلاعات…";
+    await enterApp();
+    setStatus("");
+  }catch(error){setStatus("ورود انجام شد اما بارگذاری اطلاعات کامل نشد: "+errText(error));toast(errText(error),true)}
+  finally{btn.disabled=false;btn.innerHTML=original;}
 }
 function signOutApp(){return dbSchema==="public"?state.sb.auth.signOut():state.sb.auth.signOut({scope:"local"});}
 async function logout(){await signOutApp();showLogin();}
