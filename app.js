@@ -232,7 +232,7 @@ function modal(title, body, onSubmit, submitText="ذخیره"){
   $("#modalSubmit").onclick=async()=>{
     const missingDate=[...$("#modalBody").querySelectorAll("[data-date-picker][data-required='true']")].some(root=>!$("#"+root.dataset.target)?.value);
     if(missingDate){toast("تاریخ را از تقویم شمسی انتخاب کنید.",true);return;}
-    const badTime=[...$("#modalBody").querySelectorAll("[data-time-field]")].find(input=>{input.value=toEnDigits(input.value);return input.value!==""&&!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(input.value);});
+    const badTime=[...$("#modalBody").querySelectorAll("[data-time-field]")].find(input=>{input.value=toEnDigits(input.value);return input.value!==""&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.value);});
     if(badTime){toast("ساعت را به صورت ۱۴:۳۰ وارد کنید.",true);badTime.focus();return;}
     if(!$("#modalForm").reportValidity())return;
     const btn=$("#modalSubmit"), old=btn.textContent;
