@@ -76,11 +76,27 @@ $('#content').insertAdjacentHTML('beforeend',`<div class="card"><h3>تنظیما
 <div class="card setting-card"><div><span class="setting-icon">ت</span><div><h3>نمرات تکوینی</h3><p class="muted" id="continuousLockStatus">${settings.continuous_scores_open?'ثبت نمره تکوینی باز است':'ثبت نمره تکوینی بسته است'}</p></div></div><label class="switch"><input id="continuousScoresOpen" type="checkbox" ${settings.continuous_scores_open?'checked':''}><span></span></label></div>
 <div class="card setting-card"><div><span class="setting-icon">پ</span><div><h3>نمرات پایانی</h3><p class="muted" id="finalLockStatus">${settings.final_scores_open?'ثبت نمره پایانی باز است':'ثبت نمره پایانی بسته است'}</p></div></div><label class="switch"><input id="finalScoresOpen" type="checkbox" ${settings.final_scores_open?'checked':''}><span></span></label></div>
 </div></div>`);
+$('#content').insertAdjacentHTML('beforeend', '<div class="card"><h3>هماهنگ‌سازی رمز ورود دانش‌آموزان و دبیران</h3><p class="muted">رمز دانش‌آموزان به کد ملی ثبت‌شده و رمز دبیران به کد معلم تبدیل می‌شود. تغییر رمز اجباری نیست و حساب مدیر تغییر نمی‌کند.</p><div class="v7-toolbar"><button class="btn btn-primary" id="resetInitialPasswords" type="button">تنظیم رمزها بر اساس کد ملی / کد معلم</button><span id="passwordResetStatus" class="muted" aria-live="polite"></span></div></div>');
 $('#schoolSettings').onsubmit=event=>event.preventDefault();
 V.bind('#saveSchoolSettings',async()=>{if(!$('#schoolSettings').reportValidity())return;await V.query(s.sb.from('school_settings').update({school_name:$('#settingSchoolName').value.trim(),passing_score:V.number('settingPass'),absence_alert_threshold:V.number('settingAbsence'),updated_by:s.profile.id,updated_at:new Date().toISOString()}).eq('id',true));c.toast('تنظیمات ذخیره شد.');});
 const updateGlobalScoreLock=async(field,input,statusId,label)=>{const value=input.checked;try{await V.query(s.sb.from('school_settings').update({[field]:value,updated_by:s.profile.id,updated_at:new Date().toISOString()}).eq('id',true));$('#'+statusId).textContent=value?'ثبت '+label+' باز است':'ثبت '+label+' بسته است';c.toast(value?'ثبت '+label+' برای همه کلاس‌ها باز شد.':'ثبت '+label+' برای همه کلاس‌ها بسته شد.');}catch(error){input.checked=!value;throw error;}};
 $('#continuousScoresOpen').onchange=()=>updateGlobalScoreLock('continuous_scores_open',$('#continuousScoresOpen'),'continuousLockStatus','نمره تکوینی').catch(error=>c.toast(c.errText(error),true));
-$('#finalScoresOpen').onchange=()=>updateGlobalScoreLock('final_scores_open',$('#finalScoresOpen'),'finalLockStatus','نمره پایانی').catch(error=>c.toast(c.errText(error),true));};
+$('#finalScoresOpen').onchange=()=>updateGlobalScoreLock('final_scores_open',$('#finalScoresOpen'),'finalLockStatus','نمره پایانی').catch(error=>c.toast(c.errText(error),true));
+V.bind('#resetInitialPasswords',async btn=>{
+if(!confirm('رمز ورود تمام دانش‌آموزان و دبیران بازنشانی شود؟ رمز دانش‌آموز کد ملی و رمز دبیر کد معلم خواهد بود. حساب مدیر تغییر نمی‌کند.'))return;
+const status=$('#passwordResetStatus');btn.disabled=true;status.textContent='در حال به‌روزرسانی رمزها…';
+try{
+const result=await c.invokeFunction('admin-user',{action:'reset_all_school_passwords'});
+status.textContent=toFaDigits(result.updated||0)+' حساب به‌روزرسانی شد؛ '+toFaDigits(result.skipped?.length||0)+' مورد نیازمند بررسی است.';
+c.toast('بازنشانی رمزها: '+(result.updated||0)+' موفق، '+(result.failed||0)+' خطا، '+(result.skipped?.length||0)+' مورد ردشده.');
+if((result.failed||0)||(result.skipped||[]).length){
+const items=[...(result.skipped||[]).map(x=>'<tr><td>'+e(x.name)+'</td><td>'+e(x.role==='teacher'?'دبیر':'دانش‌آموز')+'</td><td>'+e(x.reason)+'</td></tr>'),...(result.errors||[]).map(x=>'<tr><td>'+e(x.name)+'</td><td>'+e(x.role==='teacher'?'دبیر':'دانش‌آموز')+'</td><td>'+e(x.error)+'</td></tr>')];
+c.modal('گزارش بازنشانی رمزها',c.table(['نام','نقش','نتیجه'],items),async()=>{},'بستن');
+}
+}catch(error){status.textContent='عملیات ناموفق بود.';throw error;}
+finally{btn.disabled=false;}
+});
+};
 V.routes.audit=async()=>{
 if(!V.manager())throw new Error('ACCESS_DENIED');let page=0;
 V.page('گزارش تغییرات','تاریخچه تغییرات ثبت‌شده توسط سرور',`<div class="card">${V.field('auditTable','نام جدول برای فیلتر','text','',false)}${V.toolbar(V.button('loadAudit','نمایش'))}<div id="auditRows"></div></div>`);
