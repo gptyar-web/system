@@ -21,7 +21,7 @@ const toFaDigits=(v="")=>String(v)
 const toEnDigits=(v="")=>String(v)
   .replace(/[۰-۹]/g,d=>"0123456789"["۰۱۲۳۴۵۶۷۸۹".indexOf(d)])
   .replace(/[٠-٩]/g,d=>"0123456789"["٠١٢٣٤٥٦٧٨٩".indexOf(d)]);
-const faDateTime=(v)=>v?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeStyle:"short"}).format(new Date(v)):"-";
+const faDateTime=(v)=>v?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(v)):"-";
 
 function persianizeNode(root){
   if(!root)return;
@@ -246,7 +246,7 @@ function modal(title, body, onSubmit, submitText="ذخیره"){
     const target=$("#"+root.dataset.target),required=root.dataset.required!=="false";if(required&&target&&!target.value)target.value=root.dataset.initial||"";
     if(root.dataset.mounted)return;root.dataset.mounted="true";
     mountJalaliPicker(root.id,root.dataset.target,new Date(root.dataset.initial||Date.now()),true,root.dataset.required!=='false');
-  });
+  });  window.SchoolV7?.mountTimePickers?.($("#modalBody"));
 }
 function num(v){if(v===""||v===null||v===undefined)return null; const n=Number(toEnDigits(v)); if(Number.isNaN(n)||n<0||n>20) throw new Error("نمره باید بین ۰ تا ۲۰ باشد."); return n;}
 function setPage(title,subtitle){$("#pageTitle").textContent=title;$("#pageSubtitle").textContent=subtitle||"";}
@@ -350,7 +350,7 @@ async function init(){
   initStarted=true;
   setupPersianDigits();
   $("#schoolTitle").textContent=cfg.SCHOOL_NAME||"سامانه مدرسه";
-  $("#todayText").textContent=new Intl.DateTimeFormat("fa-IR",{dateStyle:"long"}).format(new Date());
+  $("#todayText").textContent=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"long",timeZone:"Asia/Tehran"}).format(new Date());
   $("#configWarning").classList.toggle("hidden",configured);
   $("#loginForm").addEventListener("submit",login);
   $("#logoutBtn").onclick=logout;
@@ -490,7 +490,7 @@ function buildNav(){
   ];
   if(state.representatives.some(r=>r.student_id===state.profile.id)) studentMenu.splice(4,0,["discipline","ثبت انضباط"]);
   const menus={
-    manager:[["dashboard","داشبورد"],["users","کاربران"],["structure","پایه، کلاس و درس"],["assignments","تخصیص‌ها و نماینده"],["scores","ثبت و قفل نمرات"],["homeworkGrades","نمرات تکالیف"],["excel","ورود از اکسل"],["teacherExcel","ورود گروهی دبیران"],["announcements","اطلاعیه‌ها"],["settings","تنظیمات سامانه"]],
+    manager:[["dashboard","داشبورد"],["users","کاربران"],["structure","پایه، کلاس و درس"],["assignments","تخصیص‌ها و نماینده"],["scores","ثبت نمرات"],["homeworkGrades","نمرات تکالیف"],["excel","ورود از اکسل"],["teacherExcel","ورود گروهی دبیران"],["announcements","اطلاعیه‌ها"],["settings","تنظیمات سامانه"]],
     teacher:[["dashboard","داشبورد"],["scores","ثبت نمرات"],["homework","تکالیف"],["groups","گروه‌های کلاسی"],["announcements","اطلاعیه‌ها"],["objections","اعتراضات"]],
     student:studentMenu
   };
@@ -781,7 +781,7 @@ async function renderAnnouncements(){
   if(error)throw error;
   const add=canCreate?'<button class="btn btn-primary" id="addAnn">+ اطلاعیه جدید</button>':"";
   $("#content").innerHTML=`<div class="card"><div class="panel-head"><h3>اطلاعیه‌ها</h3>${add}</div><br>
-  ${(data||[]).length?(data||[]).map(a=>`<article class="announcement"><h4>${esc(a.title)}</h4><p>${esc(a.body)}</p><small class="muted">${new Intl.DateTimeFormat("fa-IR",{dateStyle:"medium",timeStyle:"short"}).format(new Date(a.created_at))}</small></article>`).join(""):'<div class="empty">اطلاعیه‌ای وجود ندارد.</div>'}</div>`;
+  ${(data||[]).length?(data||[]).map(a=>`<article class="announcement"><h4>${esc(a.title)}</h4><p>${esc(a.body)}</p><small class="muted">${new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Tehran"}).format(new Date(a.created_at))}</small></article>`).join(""):'<div class="empty">اطلاعیه‌ای وجود ندارد.</div>'}</div>`;
   if($("#addAnn"))$("#addAnn").onclick=announcementModal;
 }
 async function announcementModal(){
@@ -1342,7 +1342,7 @@ async function showHomeworkAverages(){
     grouped.set(g.student_id,row);
   });
   const rows=[...grouped.values()]
-    .sort((a,b)=>userName(a.student_id).localeCompare(userName(b.student_id),"fa"))
+    .sort((a,b)=>{const pa=byId(state.profiles,a.student_id)||{},pb=byId(state.profiles,b.student_id)||{};return window.SchoolV7.sortStudents([pa,pb])[0]===pa?-1:1;})
     .map(x=>`<tr><td>${esc(userName(x.student_id))}</td><td>${x.count}</td><td>${x.zeros}</td><td><strong>${x.count?(x.total/x.count).toFixed(2):"0.00"}</strong></td></tr>`)
     .join("");
   modal("معدل تکالیف دانش‌آموزان",`<div class="alert alert-info">تکلیف ارسال‌نشده یا تکلیفی که هنوز نمره نهایی نگرفته، در دفتر تکالیف نمره ۰ دارد.</div><br>
