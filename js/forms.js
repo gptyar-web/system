@@ -30,8 +30,10 @@ if(f.field_type==='long_text')input=`<textarea id="${id}" ${required} maxlength=
 else if(f.field_type==='single_choice')input=`<select id="${id}" ${required}><option value="">انتخاب کنید</option>${options.map(x=>`<option value="${e(x)}">${e(x)}</option>`).join('')}</select>`;
 else if(f.field_type==='multiple_choice')input=options.map(x=>`<label class="v7-choice"><input class="${id}" type="checkbox" value="${e(x)}"><span>${e(x)}</span></label>`).join('');
 else if(f.field_type==='boolean')input=`<select id="${id}" ${required}><option value="">انتخاب کنید</option><option value="true">بله</option><option value="false">خیر</option></select>`;
-else input=`<input id="${id}" type="${f.field_type==='number'?'number':'text'}" step="any" ${required} placeholder="${e(f.field_type==='date'?'۱۴۰۵/۰۷/۱۰ (شمسی)':f.field_type==='time'?'۰۸:۳۰':f.placeholder||'')}">`;
-return `<div class="v7-form-field"><label for="${id}">${e(f.label)}${f.required?' *':''}</label>${input}</div>`;};
+else if(f.field_type==='date')input=V.dateField(id,f.label,new Date(),false,!!f.required);
+else if(f.field_type==='time')input=V.field(id,f.label,'time','',!!f.required);
+else input=`<input id="${id}" type="${f.field_type==='number'?'number':'text'}" step="any" ${required} placeholder="${e(f.placeholder||'')}">`;
+return f.field_type==='date'||f.field_type==='time'?`<div class="v7-form-field">${input}</div>`:`<div class="v7-form-field"><label for="${id}">${e(f.label)}${f.required?' *':''}</label>${input}</div>`;};
 c.modal(form.title,`<p>${e(form.description||'')}</p><div class="form-grid">${fields.map(fieldHtml).join('')}</div>`,async()=>{
 const answers={};for(const f of fields){const id='ff'+f.id;let value;
 if(f.field_type==='multiple_choice')value=[...document.querySelectorAll('.'+id+':checked')].map(x=>x.value);
