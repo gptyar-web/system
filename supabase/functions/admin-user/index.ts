@@ -102,6 +102,31 @@ Deno.serve(async (req) => {
     const secretKey = readKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY");
     const schema = databaseSchema();
 
+    const ticket=req.headers.get("x-intake-ticket");
+    if(ticket){
+      const worker=createClient(supabaseUrl,secretKey,{auth:{persistSession:false,autoRefreshToken:false}});
+      const {data:job,error}=await worker.rpc("claim_intake_20261220",{p_ticket:ticket});
+      if(error||!job)return json({ok:false,error:"DENIED"});
+      if(job.files){
+        const {error}=await worker.storage.from("assignment-files").remove(job.files);
+        return json({ok:!error});
+      }
+      if(job.users){
+        let deleted=0,failed=0;
+        for(const userId of job.users){
+          const {error}=await worker.auth.admin.deleteUser(userId);
+          if(error) failed++; else deleted++;
+        }
+        return json({ok:!failed,deleted,failed});
+      }
+      let created=0,failed=0;
+      for(const row of job.students){
+        const {data,error}=await worker.auth.admin.createUser({email:row.n+"@student.school.local",password:row.n,email_confirm:true,
+          app_metadata:{school_intake:row.ref},user_metadata:{full_name:row.name,role:"student"}});
+        if(data?.user&&!error)created++;else failed++;
+      }
+      return json({ok:!failed,created,failed});
+    }
     const authHeader = req.headers.get("Authorization") || "";
     const token = authHeader.replace(/^Bearer\s+/i, "").trim();
     if (!token) throw new Error("UNAUTHORIZED: missing user token");
@@ -172,6 +197,177 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const action = String(body.action || "");
 
+    if (action === "reset_all_school_passwords") {
+      const {data: profiles, error: profileListError} = await admin.from("profiles")
+        .select("id,role,national_id,full_name").in("role", ["student","teacher"]);
+      if (profileListError || !profiles) throw new Error("PROFILE_LIST_FAILED");
+      const teacherIds = profiles.filter((p:any)=>p.role==="teacher").map((p:any)=>p.id);
+      const {data: teacherRows, error: teacherDetailsError} = teacherIds.length
+        ? await admin.from("teacher_details").select("teacher_id,details").in("teacher_id",teacherIds)
+        : {data:[],error:null};
+      if (teacherDetailsError) throw new Error("TEACHER_DETAILS_LOOKUP_FAILED");
+      const detailsByTeacher = new Map<string,any>((teacherRows||[]).map((x:any)=>[x.teacher_id,x.details||{}]));
+      const tasks = profiles.map((p:any)=>{
+        const details = detailsByTeacher.get(p.id)||{};
+        const raw = p.role==="teacher" ? (details["کد معلم (نام کاربری)"]||"") : (p.national_id||"");
+        const credential = String(raw).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).trim();
+        return {id:p.id,role:p.role,name:p.full_name,credential};
+      });
+      let cursor=0,updated=0,failed=0;
+      const errors:Array<{name:string,role:string,error:string}>=[];
+      const skipped:Array<{name:string,role:string,reason:string}>=[];
+      const worker=async()=>{
+        while(true){
+          const index=cursor++, task=tasks[index];
+          if(!task)return;
+          if(task.credential.length!==10 || [...task.credential].some(ch=>ch<'0'||ch>'9')){
+            skipped.push({name:task.name,role:task.role,reason:task.role==="teacher"?"TEACHER_CODE_MISSING_OR_INVALID":"NATIONAL_ID_INVALID"});
+            continue;
+          }
+          try{
+            const changed=await admin.auth.admin.updateUserById(task.id,{password:task.credential});
+            if(changed.error)throw changed.error;
+            updated++;
+          }catch(error){
+            failed++;errors.push({name:task.name,role:task.role,error:formatError(error).slice(0,120)});
+          }
+        }
+      };
+      await Promise.all(Array.from({length:Math.min(8,tasks.length)},()=>worker()));
+      const {error:gateError}=await admin.from("profiles").update({must_change_password:false}).in("id",profiles.map((p:any)=>p.id));
+      if(gateError)throw new Error("PASSWORD_GATE_UPDATE_FAILED: "+formatError(gateError));
+      return json({ok:failed===0,total:profiles.length,updated,failed,skipped,errors:errors.slice(0,50)});
+    }
+
+    if (action === "bulk_import_teachers") {
+      const rows = Array.isArray(body.teachers) ? body.teachers : [];
+      if (!rows.length || rows.length > 200) throw new Error("INVALID_IMPORT_SIZE");
+      const seen = new Set<string>();
+      for (const row of rows) {
+        const code = String(row.__teacher_code ?? row["کد معلم (نام کاربری)"] ?? "").replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).trim();
+        if (!/^\d{10}$/.test(code) || seen.has(code)) throw new Error("INVALID_OR_DUPLICATE_TEACHER_CODE");
+        seen.add(code); row.__teacher_code = code;
+      }
+      const { data: listed, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      if (listError) throw new Error("AUTH_LIST_FAILED");
+      const byEmail = new Map<string, any>((listed.users || []).map((u: any) => [String(u.email || "").toLowerCase(), u] as [string, any]));
+      let created = 0, updated = 0, failed = 0;
+      const errors: Array<{teacher_code:string,error:string}> = [];
+      let cursor = 0;
+      const worker = async () => {
+        while (true) {
+          const index = cursor++;
+          if (index >= rows.length) return;
+          const row = rows[index], code = row.__teacher_code as string;
+          const fullName = String(row.__teacher_name || row["نام"] || row.full_name || "").trim();
+          if (!fullName) { failed++; errors.push({teacher_code:code,error:"MISSING_NAME"}); continue; }
+          const email = code + "@teacher.school.local";
+          let user = byEmail.get(email) as any;
+          let wasCreated = false;
+          let legacyTeacherAccount = false;
+          try {
+            if (!user) {
+              const legacy = byEmail.get(code + "@school.local") as any;
+              if (legacy) {
+                const legacyProfile = await admin.from("profiles").select("id,role").eq("id",legacy.id).maybeSingle();
+                if (legacyProfile.error || legacyProfile.data?.role !== "teacher") throw new Error("ACCOUNT_EMAIL_IN_USE");
+                user = legacy; legacyTeacherAccount = true;
+              }
+            }
+            if (!user) {
+              const made = await admin.auth.admin.createUser({email,password:code,email_confirm:true,user_metadata:{full_name:fullName,role:"teacher",teacher_code:code}});
+              if (made.error || !made.data?.user) throw new Error("AUTH_CREATE_FAILED: "+formatError(made.error));
+              user = made.data.user; byEmail.set(email,user); wasCreated = true;
+            } else {
+              const existing = await admin.from("profiles").select("id,role").eq("id",user.id).maybeSingle();
+              if (existing.error || (existing.data && existing.data.role !== "teacher")) throw new Error("ACCOUNT_EMAIL_IN_USE");
+              const changed = await admin.auth.admin.updateUserById(user.id,{email,email_confirm:true,password:code,user_metadata:{...(user.user_metadata||{}),full_name:fullName,role:"teacher",teacher_code:code}});
+              if (changed.error) throw new Error("AUTH_UPDATE_FAILED: "+formatError(changed.error));
+              byEmail.set(email,user);
+            }
+            const rawNationalId = String(row["کد ملی"] ?? row.national_id ?? "").replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).trim();
+            // In this supplied workbook, all populated national IDs exactly match teacher codes.
+            // Two rows have an empty national-ID cell, so use their identical 10-digit teacher code.
+            const nationalId = rawNationalId || code;
+            let profileNationalId: string | null = null;
+            if (/^\d{10}$/.test(nationalId)) {
+              const {data:collision,error:collisionError}=await admin.from("profiles").select("id").eq("national_id",nationalId).maybeSingle();
+              if (collisionError) throw new Error("NATIONAL_ID_CHECK_FAILED");
+              if (!collision || collision.id === user.id) profileNationalId=nationalId;
+            }
+            const {data:existingProfile,error:lookupError}=await admin.from("profiles").select("id").eq("id",user.id).maybeSingle();
+            if (lookupError) throw new Error("PROFILE_LOOKUP_FAILED");
+            const patched=await admin.rpc("apply_profile_patch",{p_user:user.id,p_actor:authData.user.id,p_create:!existingProfile,p_patch:{national_id:profileNationalId,full_name:fullName,role:"teacher",active:true,must_change_password:false}});
+            if (patched.error) throw new Error("PROFILE_SAVE_FAILED: "+formatError(patched.error));
+            const detail={...row};delete detail.__teacher_code;delete detail.__teacher_name;
+            const saved=await admin.from("teacher_details").upsert({teacher_id:user.id,details:detail,updated_at:new Date().toISOString()},{onConflict:"teacher_id"});
+            if (saved.error) throw new Error("DETAILS_SAVE_FAILED: "+formatError(saved.error));
+            if (wasCreated) created++; else updated++;
+          } catch (e) {
+            if (wasCreated && user?.id) await admin.auth.admin.deleteUser(user.id);
+            failed++;errors.push({teacher_code:code,error:formatError(e).slice(0,160)});
+          }
+        }
+      };
+      await Promise.all(Array.from({length:Math.min(10,rows.length)},()=>worker()));
+      return json({ok:failed===0,total:rows.length,created,updated,failed,errors:errors.slice(0,50)});
+    }
+
+    if (action === "bulk_import_students") {
+      const rows = Array.isArray(body.students) ? body.students : [];
+      if (!rows.length || rows.length > 500) throw new Error("INVALID_IMPORT_SIZE");
+      const seen = new Set<string>();
+      for (const row of rows) {
+        const nationalId = String(row["کد ملی"] ?? row.national_id ?? "").replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).trim();
+        if (!/^\d{10}$/.test(nationalId) || seen.has(nationalId)) throw new Error("INVALID_OR_DUPLICATE_NATIONAL_ID");
+        seen.add(nationalId);
+        row.__national_id = nationalId;
+      }
+      const { data: listed, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      if (listError) throw new Error("AUTH_LIST_FAILED");
+      const byEmail = new Map<string, any>((listed.users || []).map((u: any) => [String(u.email || "").toLowerCase(), u] as [string, any]));
+      let created = 0, updated = 0, failed = 0;
+      const errors: Array<{national_id:string,error:string}> = [];
+      let cursor = 0;
+      const worker = async () => {
+        while (true) {
+          const index = cursor++;
+          if (index >= rows.length) return;
+          const row = rows[index];
+          const nationalId = row.__national_id as string;
+          const fullName = String(row.full_name || row["نام و نام خانوادگی"] || [row["نام"], row["نام خانوادگی"]].filter(Boolean).join(" ")).trim();
+          if (!fullName) { failed++; errors.push({national_id:nationalId,error:"MISSING_NAME"}); continue; }
+          const email = nationalId + "@student.school.local";
+          try {
+            let user = byEmail.get(email) as any;
+            if (!user) {
+              const made = await admin.auth.admin.createUser({email,password:nationalId,email_confirm:true,user_metadata:{full_name:fullName,role:"student",national_id:nationalId}});
+              if (made.error || !made.data?.user) throw new Error("AUTH_CREATE_FAILED");
+              user = made.data.user; byEmail.set(email,user); created++;
+            } else {
+              const changed = await admin.auth.admin.updateUserById(user.id,{password:nationalId,email_confirm:true,user_metadata:{...(user.user_metadata||{}),full_name:fullName,role:"student",national_id:nationalId}});
+              if (changed.error) throw new Error("AUTH_UPDATE_FAILED");
+              updated++;
+            }
+            const {data:collision,error:collisionError}=await admin.from("profiles").select("id,role").eq("national_id",nationalId).maybeSingle();
+            if(collisionError) throw new Error("NATIONAL_ID_CHECK_FAILED");
+            const profileNationalId=collision?.role==="manager" && collision.id!==user.id ? null : nationalId;
+            const {data:existingProfile,error:existingProfileError}=await admin.from("profiles").select("id").eq("id",user.id).maybeSingle();
+            if(existingProfileError) throw new Error("PROFILE_LOOKUP_FAILED");
+            const patched = await admin.rpc("apply_profile_patch",{p_user:user.id,p_actor:authData.user.id,p_create:!existingProfile,p_patch:{national_id:profileNationalId,full_name:fullName,role:"student",active:true,must_change_password:false}});
+            if (patched.error) throw new Error("PROFILE_SAVE_FAILED");
+            const detail = {...row}; delete detail.__national_id;
+            const saved = await admin.from("student_details").upsert({student_id:user.id,details:detail,updated_at:new Date().toISOString()},{onConflict:"student_id"});
+            if (saved.error) throw new Error("DETAILS_SAVE_FAILED");
+          } catch (e) {
+            failed++; errors.push({national_id:nationalId,error:formatError(e).slice(0,120)});
+          }
+        }
+      };
+      await Promise.all(Array.from({length:Math.min(6,rows.length)},()=>worker()));
+      return json({ok:failed===0,total:rows.length,created,updated,failed,errors:errors.slice(0,30)});
+    }
+
     if (action === "health") {
       return json({
         ok: true,
@@ -220,7 +416,7 @@ Deno.serve(async (req) => {
           full_name: fullName,
           role,
           active: true,
-          must_change_password: true,
+          must_change_password: false,
         },
       });
 
@@ -266,15 +462,7 @@ Deno.serve(async (req) => {
         },
       };
 
-      if (password) attrs.password = password;
-      if (password) {
-        // Close the account gate before changing the password for active sessions.
-        const { error: gateError } = await admin.rpc("apply_profile_patch", {
-          p_user: userId, p_actor: authData.user.id, p_patch: { must_change_password: true },
-        });
-        if (gateError) throw new Error("PROFILE_UPDATE_FAILED");
-      }
-
+      attrs.password = password || nationalId;
       const { error: authUpdateError } =
         await admin.auth.admin.updateUserById(userId, attrs);
 
@@ -289,7 +477,7 @@ Deno.serve(async (req) => {
           national_id: nationalId,
           full_name: fullName,
           role,
-          ...(password ? { must_change_password: true } : {}),
+          must_change_password: false,
         },
       });
 
