@@ -646,7 +646,7 @@ async function remove(tbl,id){if(!confirm("این مورد حذف شود؟ دا�
 async function renderAssignments(){
   setPage("تخصیص‌ها و نماینده کلاس","عضویت دانش‌آموز، معلم هر درس و نماینده کلاس");
   await refreshRefs();
-  const teachers=state.profiles.filter(p=>p.role==="teacher"),students=state.profiles.filter(p=>p.role==="student");
+  const teachers=state.profiles.filter(p=>p.role==="teacher"),students=window.SchoolV7.sortStudents(state.profiles.filter(p=>p.role==="student"));
   const ar=state.assignments.map(a=>`<tr><td>${esc(userName(a.teacher_id))}</td><td>${esc(className(a.class_id))}</td><td>${esc(subjectName(a.subject_id))}</td><td><button class="btn btn-ghost danger del-asg" data-id="${a.id}">حذف</button></td></tr>`);
   const csr=state.classStudents.map(x=>`<tr><td>${esc(userName(x.student_id))}</td><td>${esc(className(x.class_id))}</td><td><button class="btn btn-ghost danger del-cs" data-c="${x.class_id}" data-s="${x.student_id}">حذف</button></td></tr>`);
   const rr=state.representatives.map(x=>`<tr><td>${esc(className(x.class_id))}</td><td>${esc(userName(x.student_id))}</td><td><button class="btn btn-ghost danger del-rep" data-c="${x.class_id}">حذف</button></td></tr>`);
@@ -787,7 +787,7 @@ async function announcementModal(){
   let teacherGroups=[],teacherClassIds=[],teacherStudents=[];
   if(isTeacher){
     teacherClassIds=[...new Set(state.assignments.filter(a=>a.teacher_id===state.profile.id).map(a=>a.class_id))];
-    teacherStudents=state.profiles.filter(p=>p.role==="student"&&state.classStudents.some(cs=>cs.student_id===p.id&&teacherClassIds.includes(cs.class_id)));
+    teacherStudents=window.SchoolV7.sortStudents(state.profiles.filter(p=>p.role==="student"&&state.classStudents.some(cs=>cs.student_id===p.id&&teacherClassIds.includes(cs.class_id))));
     const {data,error}=await state.sb.from("student_groups").select("id,name,class_id,subject_id").eq("teacher_id",state.profile.id).order("name");
     if(error)return toast(errText(error),true);
     teacherGroups=data||[];
@@ -978,7 +978,7 @@ async function renderDiscipline(){
   if(error)throw error;
   const scoreMap=new Map((existing||[]).map(x=>[`${x.class_id}|${x.student_id}`,x]));
   const cards=myReps.map(rep=>{
-    const students=state.classStudents.filter(x=>x.class_id===rep.class_id).map(x=>byId(state.profiles,x.student_id)).filter(Boolean);
+    const students=window.SchoolV7.sortStudents(state.classStudents.filter(x=>x.class_id===rep.class_id).map(x=>byId(state.profiles,x.student_id)).filter(Boolean));
     const rows=students.map(st=>{
       const old=scoreMap.get(`${rep.class_id}|${st.id}`);
       return `<tr data-class="${rep.class_id}" data-student="${st.id}"><td>${esc(st.full_name)}</td>
@@ -1445,7 +1445,7 @@ async function openNewGroupModal(){
   },"ساخت گروه");
   const refresh=()=>{
     const [classId]=$("#groupCourse").value.split("|");
-    const students=state.classStudents.filter(x=>x.class_id===classId).map(x=>byId(state.profiles,x.student_id)).filter(Boolean);
+    const students=window.SchoolV7.sortStudents(state.classStudents.filter(x=>x.class_id===classId).map(x=>byId(state.profiles,x.student_id)).filter(Boolean));
     $("#groupLeader").innerHTML=students.map(s=>`<option value="${s.id}">${esc(s.full_name)}</option>`).join("");
     $("#groupMemberChecks").innerHTML=students.map(s=>`<label class="check-card"><input type="checkbox" value="${s.id}"><span><b>${esc(s.full_name)}</b><small>${esc(s.national_id)}</small></span></label>`).join("");
   };
