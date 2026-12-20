@@ -242,10 +242,10 @@ function modal(title, body, onSubmit, submitText="ذخیره"){
     finally{btn.disabled=false; btn.textContent=old;}
   };
   $("#modal").showModal();
-  requestAnimationFrame(()=>$("#modalBody").querySelectorAll("[data-date-picker]").forEach(root=>{
+  $("#modalBody").querySelectorAll("[data-date-picker]").forEach(root=>{
     if(root.dataset.mounted)return;root.dataset.mounted="true";
     mountJalaliPicker(root.id,root.dataset.target,new Date(root.dataset.initial||Date.now()),true);
-  }));
+  });
 }
 function num(v){if(v===""||v===null||v===undefined)return null; const n=Number(toEnDigits(v)); if(Number.isNaN(n)||n<0||n>20) throw new Error("نمره باید بین ۰ تا ۲۰ باشد."); return n;}
 function setPage(title,subtitle){$("#pageTitle").textContent=title;$("#pageSubtitle").textContent=subtitle||"";}
