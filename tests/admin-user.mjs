@@ -110,7 +110,7 @@ await test('Legitimate member password reset is optional and never activates the
 });
 await test('Profile update failure is reported after the Auth password change without forcing a password gate',async()=>{
   const result=await invoke(update(member,'NewPassword123!'),{schema:'school',patchError:{message:'profile update error'}});
-  assert.deepEqual(result.result,{ok:false,error:'PROFILE_UPDATE_FAILED'});
+  assert.deepEqual(result.result,{ok:false,error:'PROFILE_UPDATE_FAILED: profile update error'});
   assert.equal(result.mutations[0].kind,'authUpdate');
   assert.equal(result.mutations[1].kind,'rpc');
 });
