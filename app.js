@@ -1496,11 +1496,11 @@ function leaderScoreModal(group,members,fields,entries){
 async function renderTeacherExcelImport(){
   if(state.profile.role!=="manager")throw new Error("ACCESS_DENIED");
   setPage("ورود گروهی دبیران","بارگذاری فهرست دبیران از اکسل؛ بدون تخصیص به کلاس یا درس");
-  $("#content").innerHTML=\`<div class="card"><h3>بارگذاری فهرست دبیران</h3>
+  $("#content").innerHTML=`<div class="card"><h3>بارگذاری فهرست دبیران</h3>
     <p class="muted">فایل teachers.xlsx را انتخاب کنید. شیت اول خوانده می‌شود؛ ستون‌های «نام» و «کد معلم (نام کاربری)» الزامی‌اند. تمام ستون‌ها ذخیره می‌شوند.</p>
     <label class="excel-drop" for="teacherExcelFile"><strong>انتخاب فایل دبیران</strong><span>فرمت .xlsx یا .xls</span><input id="teacherExcelFile" type="file" accept=".xlsx,.xls"></label>
     <div id="teacherExcelPreview" class="excel-preview muted">هنوز فایلی انتخاب نشده است.</div>
-    <div class="toolbar"><button class="btn btn-ghost" id="previewTeacherExcel" type="button">بررسی فایل</button><button class="btn btn-primary" id="startTeacherImport" type="button" disabled>ثبت دبیران</button></div></div>\`;
+    <div class="toolbar"><button class="btn btn-ghost" id="previewTeacherExcel" type="button">بررسی فایل</button><button class="btn btn-primary" id="startTeacherImport" type="button" disabled>ثبت دبیران</button></div></div>`;
   let rows=[];
   const fileInput=$("#teacherExcelFile"),preview=$("#teacherExcelPreview"),submit=$("#startTeacherImport");
   const inspectTeacherFile=async()=>{
@@ -1540,7 +1540,7 @@ async function renderTeacherExcelImport(){
     const batches=[];for(let i=0;i<rows.length;i+=30)batches.push(rows.slice(i,i+30));
     const overlay=document.createElement("div");
     overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:#001d1bcc;display:grid;place-items:center;padding:20px";
-    overlay.innerHTML=\`<section class="card" style="width:min(460px,100%);padding:24px"><h3>ثبت دبیران</h3><p id="teacherProgressLabel">در حال ثبت…</p><div style="height:14px;background:#dce8e5;border-radius:20px;overflow:hidden"><div id="teacherProgressBar" style="height:100%;width:0;background:#159b83"></div></div><p id="teacherProgressCount"></p></section>\`;
+    overlay.innerHTML=`<section class="card" style="width:min(460px,100%);padding:24px"><h3>ثبت دبیران</h3><p id="teacherProgressLabel">در حال ثبت…</p><div style="height:14px;background:#dce8e5;border-radius:20px;overflow:hidden"><div id="teacherProgressBar" style="height:100%;width:0;background:#159b83"></div></div><p id="teacherProgressCount"></p></section>`;
     document.body.appendChild(overlay);
     let done=0,created=0,updated=0,failed=0,errors=[];
     try{
