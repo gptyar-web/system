@@ -54,5 +54,5 @@ V.cleanup=()=>{V.leave();clearInterval(V.notificationTimer);V.focusStudent=null;
 V.menu=()=>{
 const common=[['timetable','برنامه هفتگی'],['attendance','حضور و غیاب'],['exams','آزمون‌ها'],['calendar','تقویم آموزشی'],['notifications','اعلان‌ها'],
 ['student-profile',V.staff()?'پرونده دانش‌آموز':'پرونده من'],['behavior','رفتار و تشویق'],['forms','فرم‌ها'],['polls','نظرسنجی‌ها'],['extracurricular','فوق‌برنامه'],['appointments','ملاقات‌ها'],['reports','گزارش‌ها'],['search','جست‌وجو'],['security','امنیت حساب']];
-if(V.manager())common.push(['audit','گزارش تغییرات']);return common;};
+if(V.manager())common.push(['excel','ورود گروهی دانش‌آموزان'],['audit','گزارش تغییرات']);return common;};
 })();
