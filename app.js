@@ -356,6 +356,10 @@ async function login(e){
       const fallback=await state.sb.auth.signInWithPassword({email:`${nid}@student.school.local`,password});
       data=fallback.data;error=fallback.error;
     }
+    if(error){
+      const fallback=await state.sb.auth.signInWithPassword({email:`${nid}@teacher.school.local`,password});
+      data=fallback.data;error=fallback.error;
+    }
     if(error)return toast("نام کاربری یا رمز عبور نادرست است.",true);
     $("#loginPassword").value="";
     state.session=data.session; await enterApp();
@@ -447,7 +451,7 @@ function buildNav(){
   ];
   if(state.representatives.some(r=>r.student_id===state.profile.id)) studentMenu.splice(4,0,["discipline","ثبت انضباط"]);
   const menus={
-    manager:[["dashboard","داشبورد"],["users","کاربران"],["structure","پایه، کلاس و درس"],["assignments","تخصیص‌ها و نماینده"],["scores","ثبت و قفل نمرات"],["homeworkGrades","نمرات تکالیف"],["excel","ورود از اکسل"],["announcements","اطلاعیه‌ها"],["settings","تنظیمات سامانه"]],
+    manager:[["dashboard","داشبورد"],["users","کاربران"],["structure","پایه، کلاس و درس"],["assignments","تخصیص‌ها و نماینده"],["scores","ثبت و قفل نمرات"],["homeworkGrades","نمرات تکالیف"],["excel","ورود از اکسل"],["teacherExcel","ورود گروهی دبیران"],["announcements","اطلاعیه‌ها"],["settings","تنظیمات سامانه"]],
     teacher:[["dashboard","داشبورد"],["scores","ثبت نمرات"],["homework","تکالیف"],["groups","گروه‌های کلاسی"],["announcements","اطلاعیه‌ها"],["objections","اعتراضات"]],
     student:studentMenu
   };
@@ -515,6 +519,7 @@ async function navigate(route){
     if(route==="discipline")return await renderDiscipline();
     if(route==="homeworkGrades")return await renderManagerHomeworkGrades();
     if(route==="excel")return await renderExcelImport();
+    if(route==="teacherExcel")return await renderTeacherExcelImport();
   }catch(e){$("#content").innerHTML=`<div class="alert alert-warning">${esc(errText(e))}</div>`;}
 }
 
@@ -670,7 +675,11 @@ async function renderScores(){
 async function loadScoreGrid(){
   const [classId,subjectId]=($("#scoreCourse").value||"|").split("|"), period=$("#scorePeriod").value||"نوبت اول";
   const memberships=state.classStudents.filter(x=>x.class_id===classId), ids=memberships.map(x=>x.student_id);
-  const students=state.profiles.filter(p=>ids.includes(p.id)&&p.role==="student");
+  const faCollator=new Intl.Collator("fa",{sensitivity:"base"});
+  const normalizeFa=value=>String(value||"").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200f]/g," ").trim().replace(/\s+/g," ");
+  const familyName=fullName=>{const parts=normalizeFa(fullName).split(" ").filter(Boolean);return parts.length>1?parts.slice(1).join(" "):parts[0]||"";};
+  const students=state.profiles.filter(p=>ids.includes(p.id)&&p.role==="student")
+    .sort((a,b)=>faCollator.compare(familyName(a.full_name),familyName(b.full_name))||faCollator.compare(normalizeFa(a.full_name),normalizeFa(b.full_name)));
   const {data:scores,error}=await state.sb.from("scores").select("*").eq("class_id",classId).eq("subject_id",subjectId).eq("period",period);
   if(error)throw error; const sm=new Map((scores||[]).map(s=>[s.student_id,s]));
   const rows=students.map(st=>{const s=sm.get(st.id)||{}; return `<tr data-student="${st.id}"><td>${esc(st.full_name)}</td>
@@ -1484,6 +1493,46 @@ function leaderScoreModal(group,members,fields,entries){
   },"ثبت امتیازها");
 }
 
+async function renderTeacherExcelImport(){
+  if(state.profile.role!=="manager")throw new Error("ACCESS_DENIED");
+  setPage("ورود گروهی دبیران","بارگذاری فهرست دبیران از اکسل؛ بدون تخصیص به کلاس یا درس");
+  $("#content").innerHTML=\`<div class="card"><h3>بارگذاری فهرست دبیران</h3>
+    <p class="muted">فایل teachers.xlsx را انتخاب کنید. شیت اول خوانده می‌شود؛ ستون‌های «نام» و «کد معلم (نام کاربری)» الزامی‌اند. تمام ستون‌ها ذخیره می‌شوند.</p>
+    <label class="excel-drop" for="teacherExcelFile"><strong>انتخاب فایل دبیران</strong><span>فرمت .xlsx یا .xls</span><input id="teacherExcelFile" type="file" accept=".xlsx,.xls" hidden></label>
+    <div id="teacherExcelPreview" class="excel-preview muted">هنوز فایلی انتخاب نشده است.</div>
+    <div class="toolbar"><button class="btn btn-ghost" id="previewTeacherExcel" type="button">بررسی فایل</button><button class="btn btn-primary" id="startTeacherImport" type="button" disabled>ثبت دبیران</button></div></div>\`;
+  let rows=[];const fileInput=$("#teacherExcelFile"),preview=$("#teacherExcelPreview"),submit=$("#startTeacherImport");
+  $("#previewTeacherExcel").onclick=async()=>{
+    const file=fileInput.files?.[0];if(!file)throw new Error("ابتدا فایل اکسل را انتخاب کنید.");
+    if(file.size>12*1024*1024)throw new Error("حجم فایل باید کمتر از ۱۲ مگابایت باشد.");
+    const XLSX=await ensureSheetJS(),wb=XLSX.read(await file.arrayBuffer(),{type:"array",raw:false}),ws=wb.Sheets[wb.SheetNames[0]];
+    rows=XLSX.utils.sheet_to_json(ws,{defval:"",raw:false});if(!rows.length)throw new Error("فایل خالی است.");
+    const headers=Object.keys(rows[0]),nameKey=headers.find(x=>normalizeTeacherHeader(x)==="نام"),codeKey=headers.find(x=>normalizeTeacherHeader(x)==="کد معلم (نام کاربری)");
+    if(!nameKey||!codeKey)throw new Error("ستون‌های «نام» و «کد معلم (نام کاربری)» باید وجود داشته باشند.");
+    const codes=rows.map(r=>toEnDigits(String(r[codeKey]||"").trim()));
+    const invalid=codes.filter(x=>!/^[0-9]{10}$/.test(x)).length,dupes=codes.length-new Set(codes).size,missing=rows.filter(r=>!String(r[nameKey]||"").trim()).length;
+    if(invalid||dupes||missing)throw new Error(\`کد معلم نامعتبر: \${invalid}، تکراری: \${dupes}، نام خالی: \${missing}.\`);
+    rows=rows.map((r,i)=>({...r,__teacher_code:codes[i],__teacher_name:String(r[nameKey]).trim()}));submit.disabled=false;
+    preview.innerHTML=\`<strong class="success-text">فایل معتبر است.</strong><br>\${toFaDigits(rows.length)} دبیر · \${toFaDigits(headers.length)} ستون<br><small>نام کاربری و رمز اولیه هر دو کد معلم هستند. تخصیص کلاس و درس انجام نمی‌شود.</small>\`;
+  };
+  submit.onclick=async()=>{
+    if(!rows.length)throw new Error("ابتدا فایل را بررسی کنید.");
+    if(!confirm(\`حساب \${rows.length} دبیر ایجاد یا به‌روزرسانی شود؟ هیچ تخصیصی انجام نمی‌شود.\`))return;
+    submit.disabled=true;const total=rows.length,batches=[];for(let i=0;i<total;i+=30)batches.push(rows.slice(i,i+30));
+    const overlay=document.createElement("div");overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:#001d1bcc;display:grid;place-items:center;padding:20px";
+    overlay.innerHTML=\`<section class="card" style="width:min(460px,100%);padding:24px"><h3>ثبت دبیران</h3><p id="teacherProgressLabel">در حال ثبت…</p><div style="height:14px;background:#dce8e5;border-radius:20px;overflow:hidden"><div id="teacherProgressBar" style="height:100%;width:0;background:#159b83;transition:width .2s"></div></div><p id="teacherProgressCount">۰ از \${toFaDigits(total)}</p></section>\`;document.body.appendChild(overlay);
+    let done=0,created=0,updated=0,failed=0,errors=[];
+    try{for(const batch of batches){const {data,error}=await state.sb.functions.invoke("admin-user",{body:{action:"bulk_import_teachers",teachers:batch}});if(error)throw error;if(!data)throw new Error("پاسخ سرور خالی است.");
+      created+=Number(data.created||0);updated+=Number(data.updated||0);failed+=Number(data.failed||0);errors.push(...(data.errors||[]));done+=batch.length;
+      overlay.querySelector("#teacherProgressBar").style.width=Math.floor(done/total*100)+"%";overlay.querySelector("#teacherProgressCount").textContent=toFaDigits(done)+" از "+toFaDigits(total)+" · "+toFaDigits(Math.floor(done/total*100))+"٪";}
+      overlay.querySelector("#teacherProgressLabel").textContent=failed?"ثبت با خطا تمام شد.":"ثبت دبیران با موفقیت پایان یافت.";
+      preview.innerHTML=\`<strong>\${toFaDigits(created)} حساب جدید، \${toFaDigits(updated)} به‌روزرسانی، \${toFaDigits(failed)} خطا</strong>\`+(errors.length?table(["کد معلم","خطا"],errors.map(x=>\`<tr><td>\${esc(x.teacher_code)}</td><td>\${esc(x.error)}</td></tr>\`)):"");
+      toast(failed?"ثبت دبیران با خطا همراه بود.":"فهرست دبیران ثبت شد.");
+    }catch(error){overlay.querySelector("#teacherProgressLabel").textContent="عملیات متوقف شد: "+errText(error);throw error;}
+    finally{submit.disabled=false;setTimeout(()=>overlay.remove(),8000);}
+  };
+}
+function normalizeTeacherHeader(value){return String(value||"").replace(/\u200c/g," ").replace(/\s+/g," ").trim();}
 async function renderExcelImport(){
   setPage("ورود اطلاعات از اکسل","بارگذاری گروهی کلاس‌ها، دروس، دبیران، دانش‌آموزان و تخصیص‌ها");
   $("#content").innerHTML=`<div class="grid-2 excel-import-grid">
