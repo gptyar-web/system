@@ -1949,5 +1949,5 @@ function resolveObjection(id,approve,score=null){
 }
 window.SystemCore={glyph,state,cfg,$,esc,toast,errText,modal,table,setPage,setLoading,faRole,faStatus,faDateTime,
   toEnDigits,toFaDigits,className,subjectName,userName,byId,ensureSheetJS,invokeFunction,
-  refreshRefs,navigate,enterApp,showOnlyView,logout,renderDashboard,renderSettings,studentObjectionModal,init};
+  refreshRefs,navigate,enterApp,showOnlyView,logout,renderDashboard,renderSettings,studentObjectionModal,mountJalaliPicker,init};
 })();
