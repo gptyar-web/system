@@ -87,7 +87,7 @@ if(!confirm('رمز ورود تمام دانش‌آموزان و دبیران ب
 const status=$('#passwordResetStatus');btn.disabled=true;status.textContent='در حال به‌روزرسانی رمزها…';
 try{
 const result=await c.invokeFunction('admin-user',{action:'reset_all_school_passwords'});
-status.textContent=toFaDigits(result.updated||0)+' حساب به‌روزرسانی شد؛ '+toFaDigits(result.skipped?.length||0)+' مورد نیازمند بررسی است.';
+status.textContent=new Intl.NumberFormat('fa-IR').format(result.updated||0)+' حساب به‌روزرسانی شد؛ '+new Intl.NumberFormat('fa-IR').format(result.skipped?.length||0)+' مورد نیازمند بررسی است.';
 c.toast('بازنشانی رمزها: '+(result.updated||0)+' موفق، '+(result.failed||0)+' خطا، '+(result.skipped?.length||0)+' مورد ردشده.');
 if((result.failed||0)||(result.skipped||[]).length){
 const items=[...(result.skipped||[]).map(x=>'<tr><td>'+e(x.name)+'</td><td>'+e(x.role==='teacher'?'دبیر':'دانش‌آموز')+'</td><td>'+e(x.reason)+'</td></tr>'),...(result.errors||[]).map(x=>'<tr><td>'+e(x.name)+'</td><td>'+e(x.role==='teacher'?'دبیر':'دانش‌آموز')+'</td><td>'+e(x.error)+'</td></tr>')];
