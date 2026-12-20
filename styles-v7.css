@@ -45,7 +45,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:650px;font-size:.75rem
 .v7-clock-toggle:hover{background:var(--brand-soft);transform:translateY(-1px)}
 .v7-clock-panel{position:absolute;z-index:120;top:calc(100% + 9px);inset-inline-end:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;min-width:250px;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 16px 48px #0b393322}
 .v7-clock-panel[hidden]{display:none}
-.v7-clock-panel>span{grid-column:1/-1;font-weight:700;color:var(--brand-2)}
+.v7-clock-panel>strong{grid-column:1/-1;font-weight:700;color:var(--brand-2)}
 .v7-clock-panel select{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);font:inherit;text-align:center}
 .v7-clock-panel>div{grid-column:1/-1;display:flex;gap:8px;justify-content:flex-end}
 .v7-clock-panel button{border:0;border-radius:9px;padding:8px 14px;background:var(--brand);color:white;cursor:pointer;font:inherit}
