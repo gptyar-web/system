@@ -18,7 +18,7 @@
   <link rel="manifest" href="./manifest.webmanifest?v=2">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script defer src="./config.js"></script>
-  <script defer src="./app.js?v=7.1.5"></script>
+  <script defer src="./app.js?v=7.1.6"></script>
   <script defer src="./js/core.js?v=7.1.0"></script>
   <script defer src="./js/auth.js"></script>
   <script defer src="./js/timetable.js"></script>
@@ -63,6 +63,7 @@
         <button id="reveal" type="button" aria-label="نمایش رمز عبور" aria-pressed="false"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0M3 3L21 21"/></svg></button>
       </div>
       <button class="btn btn-primary" type="submit">ورود <svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+      <p id="loginStatus" class="hint" role="status" aria-live="polite"></p>
       <p class="hint">اگر رمزتان را فراموش کرده‌اید، با مدیر مدرسه تماس بگیرید.</p>
       <div id="configWarning" class="alert alert-warning hidden">
         ابتدا مقادیر Supabase را در فایل <code>config.js</code> تنظیم کنید.
