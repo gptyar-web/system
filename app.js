@@ -589,7 +589,7 @@ async function renderUsers(){
   setPage("مدیریت کاربران",cfg.SUPABASE_DB_SCHEMA&&cfg.SUPABASE_DB_SCHEMA!=="public"?"افزودن، ویرایش، قطع دسترسی و تغییر رمز معلمان و دانش‌آموزان":"افزودن، ویرایش، حذف و تغییر رمز معلمان و دانش‌آموزان");
   await refreshRefs();
   const users=window.SchoolV7.sortStudents(state.profiles.filter(x=>x.role!=="manager"));
-  $("#content").innerHTML=`<div class="card"><div class="panel-head"><div><h3>کاربران</h3><p class="muted">در زمان ساخت، نام کاربری و رمز اولیه هر دو کد ملی هستند.</p></div>
+  $("#content").innerHTML=`<div class="card"><div class="panel-head"><div><h3>کاربران</h3><p class="muted">نام کاربری و رمز اولیه دانش‌آموز: کد ملی؛ دبیر: کد معلم. تغییر رمز اجباری نیست.</p></div>
   <button class="btn btn-primary" id="addUser">+ کاربر جدید</button></div><br>
   ${table(["نام","کد ملی","نقش","وضعیت","عملیات"],users.map(u=>`<tr><td>${esc(u.full_name)}</td><td>${esc(u.national_id)}</td><td>${roleBadge(u.role)}</td>
   <td>${u.active?'<span class="badge">فعال</span>':'<span class="badge danger">غیرفعال</span>'}</td>
@@ -601,7 +601,7 @@ async function renderUsers(){
 function userModal(u=null){
   modal(u?"ویرایش کاربر":"کاربر جدید",`<div class="form-grid">
   <label><span>نام و نام خانوادگی</span><input id="fName" value="${esc(u?.full_name||"")}" required></label>
-  <label><span>کد ملی (نام کاربری)</span><input id="fNid" maxlength="10" inputmode="numeric" value="${esc(u?.national_id||"")}" required></label>
+  <label><span id="fNidLabel">${u?.role==="teacher"||!u?"کد معلم (نام کاربری)":"کد ملی (نام کاربری)"}</span><input id="fNid" maxlength="10" inputmode="numeric" value="${esc(u?.national_id||"")}" required></label>
   <label><span>نقش</span><select id="fRole"><option value="teacher" ${u?.role==="teacher"?"selected":""}>معلم</option><option value="student" ${u?.role==="student"?"selected":""}>دانش‌آموز</option></select></label>
   ${u?'<label><span>رمز جدید (اختیاری)</span><input id="fPassword" type="password" placeholder="خالی = بدون تغییر"></label>':""}
   </div>`,async()=>{
@@ -610,6 +610,7 @@ function userModal(u=null){
     await invokeFunction("admin-user",payload);
     toast("اطلاعات کاربر ذخیره شد.");await refreshRefs(true);renderUsers();
   });
+  $("#fRole").onchange=()=>{$("#fNidLabel").textContent=$("#fRole").value==="teacher"?"کد معلم (نام کاربری)":"کد ملی (نام کاربری)";};
 }
 async function deleteUser(id){
   const schoolAccess=cfg.SUPABASE_DB_SCHEMA&&cfg.SUPABASE_DB_SCHEMA!=="public";
