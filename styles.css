@@ -1371,3 +1371,25 @@ dialog::backdrop{background:rgba(11,55,48,.55);backdrop-filter:blur(6px)}
   .password-shell{padding:14px}
   .password-card{padding:22px 16px;border-radius:20px}
 }
+
+
+/* Refined Persian calendar and Tehran time controls */
+.v7-date-field{display:flex;flex-direction:column;gap:8px;min-width:0}
+.v7-date-field>.field-title{font-size:.82rem;font-weight:700;color:var(--text)}
+.v7-date-field .jalali-picker{width:100%;max-width:440px;border:1px solid rgba(15,118,110,.18);border-radius:18px;background:linear-gradient(145deg,#fff,#f4fbf8);box-shadow:0 12px 30px rgba(10,65,57,.07);padding:15px}
+.v7-date-field .jalali-head .icon-btn{width:36px;height:36px;border-radius:12px;background:#e8f4ef;color:#075e56;font-size:1.15rem}
+.v7-date-field .jalali-head strong{font-size:.95rem;font-weight:800}
+.v7-date-field .days-grid{gap:6px}
+.v7-date-field .days-grid button{min-height:39px;border-radius:12px;background:#f0f6f3;font-size:.8rem}
+.v7-date-field .days-grid button.selected{background:linear-gradient(145deg,#0f9488,#075e56);box-shadow:0 7px 16px rgba(7,94,86,.2)}
+.v7-date-field .jalali-selected{margin-top:12px;background:#e8f4ef;color:#075e56;border:1px solid rgba(15,118,110,.12);font-size:.78rem}
+.v7-time-field{display:flex;flex-direction:column;gap:8px}
+.v7-time-wrap{position:relative;display:flex;align-items:center}
+.v7-time-wrap input{width:100%;min-height:46px;padding:10px 42px 10px 14px;border:1px solid var(--line);border-radius:13px;background:linear-gradient(145deg,#fff,#f7fbf9);color:var(--text);font:inherit;font-weight:700;letter-spacing:.08em;text-align:center;transition:border-color .18s,box-shadow .18s}
+.v7-time-wrap input:focus{outline:none;border-color:var(--brand-3);box-shadow:0 0 0 4px rgba(15,148,136,.12)}
+.v7-time-wrap>span{position:absolute;right:14px;color:var(--brand);font-size:1.2rem;pointer-events:none}
+.score-global-locks{margin-top:18px}
+.score-global-locks>.panel-head{margin-bottom:12px}
+.score-global-locks .settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.score-global-locks .setting-card{margin:0;box-shadow:none;background:var(--surface,#f8fbf9)}
+@media(max-width:720px){.score-global-locks .settings-grid{grid-template-columns:1fr}.v7-date-field .jalali-picker{padding:10px}.v7-date-field .days-grid button{min-height:34px}}
