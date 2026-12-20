@@ -1545,10 +1545,10 @@ async function renderTeacherExcelImport(){
     if(!rows.length)return toast("ابتدا فایل را انتخاب و بررسی کنید.",true);
     if(!confirm("حساب "+rows.length+" دبیر ایجاد یا به‌روزرسانی شود؟ هیچ تخصیصی انجام نمی‌شود."))return;
     submit.disabled=true;
-    const batches=[];for(let i=0;i<rows.length;i+=30)batches.push(rows.slice(i,i+30));
+    const batches=[];for(let i=0;i<rows.length;i+=10)batches.push(rows.slice(i,i+10));
     const overlay=document.createElement("div");
     overlay.style.cssText="position:fixed;inset:0;z-index:99999;background:#001d1bcc;display:grid;place-items:center;padding:20px";
-    overlay.innerHTML=`<section class="card" style="width:min(460px,100%);padding:24px"><h3>ثبت دبیران</h3><p id="teacherProgressLabel">در حال ثبت…</p><div style="height:14px;background:#dce8e5;border-radius:20px;overflow:hidden"><div id="teacherProgressBar" style="height:100%;width:0;background:#159b83"></div></div><p id="teacherProgressCount"></p></section>`;
+    overlay.innerHTML=`<section class="card" style="width:min(460px,100%);padding:24px"><h3>ثبت دبیران</h3><p id="teacherProgressLabel">در حال ثبت…</p><div style="height:14px;background:#dce8e5;border-radius:20px;overflow:hidden"><div id="teacherProgressBar" style="height:100%;width:0;background:#159b83"></div></div><p id="teacherProgressCount">۰٪</p><p id="teacherProgressStats" class="muted"></p></section>`;
     document.body.appendChild(overlay);
     let done=0,created=0,updated=0,failed=0,errors=[];
     try{
@@ -1557,8 +1557,10 @@ async function renderTeacherExcelImport(){
         if(error)throw error;
         if(!data)throw new Error("پاسخ سرور خالی است.");
         created+=Number(data.created||0);updated+=Number(data.updated||0);failed+=Number(data.failed||0);errors.push(...(data.errors||[]));done+=batch.length;
-        overlay.querySelector("#teacherProgressBar").style.width=Math.floor(done/rows.length*100)+"%";
-        overlay.querySelector("#teacherProgressCount").textContent=toFaDigits(done)+" از "+toFaDigits(rows.length);
+        const percent=Math.floor(done/rows.length*100);
+        overlay.querySelector("#teacherProgressBar").style.width=percent+"%";
+        overlay.querySelector("#teacherProgressCount").textContent=toFaDigits(percent)+"٪ · "+toFaDigits(done)+" از "+toFaDigits(rows.length)+" دبیر";
+        overlay.querySelector("#teacherProgressStats").textContent=toFaDigits(created)+" ثبت جدید · "+toFaDigits(updated)+" به‌روزرسانی · "+toFaDigits(failed)+" خطا";
       }
       overlay.querySelector("#teacherProgressLabel").textContent=failed?"ثبت با خطا تمام شد.":"ثبت با موفقیت پایان یافت.";
       preview.innerHTML="<strong>"+toFaDigits(created)+" حساب جدید، "+toFaDigits(updated)+" به‌روزرسانی، "+toFaDigits(failed)+" خطا</strong>";
