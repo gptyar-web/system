@@ -16,8 +16,13 @@ const status=(m)=>document.getElementById('studentExcelStatus').textContent=m;
 V.bind('#previewStudentExcel',async()=>{
 const file=document.getElementById('studentExcelFile').files[0];if(!file)throw new Error('ابتدا فایل را انتخاب کنید.');
 if(file.size>12*1024*1024)throw new Error('حجم فایل باید کمتر از ۱۲ مگابایت باشد.');
-if(!window.XLSX){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=resolve;s.onerror=()=>reject(new Error('بارگذاری ابزار خواندن Excel ناموفق بود.'));document.head.appendChild(s);});}
-const data=await file.arrayBuffer(),wb=XLSX.read(data,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];
+if(!window.XLSX){
+const sources=['https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js','https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js','https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'];
+let loaded=false;
+for(const url of sources){try{await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=url;s.onload=resolve;s.onerror=()=>{s.remove();reject(new Error('CDN_UNAVAILABLE'));};document.head.appendChild(s);});if(window.XLSX){loaded=true;break;}}catch(_){}}
+if(!loaded)throw new Error('کتابخانه خواندن اکسل از شبکه بارگذاری نشد؛ دسترسی اینترنت به CDN محدود است.');
+}
+const data=await file.arrayBuffer(),wb=window.XLSX.read(data,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];
 rows=XLSX.utils.sheet_to_json(ws,{defval:'',raw:false});
 if(!rows.length)throw new Error('فایل خالی است.');
 const key=Object.keys(rows[0]).find(k=>String(k).replace(/\u200c/g,' ').trim()==='کد ملی');
