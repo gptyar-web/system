@@ -93,9 +93,17 @@ function loadExternalScript(src,globalName){
   if(externalScripts.has(src))return externalScripts.get(src);
   const promise=new Promise((resolve,reject)=>{
     const s=document.createElement("script");
+    let settled=false;
+    const finish=(error)=>{
+      if(settled)return;settled=true;clearTimeout(timer);
+      if(error){s.remove();externalScripts.delete(src);reject(error);return;}
+      if(globalName&&!window[globalName]){externalScripts.delete(src);reject(new Error("کتابخانه بارگذاری شد اما در دسترس نیست."));return;}
+      resolve(globalName?window[globalName]:true);
+    };
+    const timer=setTimeout(()=>finish(new Error("اتصال به منبع کتابخانه زمان‌بر شد.")),12000);
     s.src=src;s.async=true;
-    s.onload=()=>resolve(globalName?window[globalName]:true);
-    s.onerror=()=>reject(new Error("بارگذاری کتابخانه موردنیاز ناموفق بود."));
+    s.onload=()=>finish(null);
+    s.onerror=()=>finish(new Error("دریافت کتابخانه از این منبع ممکن نشد."));
     document.head.appendChild(s);
   });
   externalScripts.set(src,promise);
@@ -142,7 +150,21 @@ async function uploadAssignmentFile(path,file,onProgress=()=>{}){
 }
 async function ensureSheetJS(){
   if(window.XLSX)return window.XLSX;
-  return loadExternalScript("https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js","XLSX");
+  const sources=[
+    "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js",
+    "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js",
+    "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js",
+    "https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"
+  ];
+  const failures=[];
+  for(const url of sources){
+    try{
+      const library=await loadExternalScript(url,"XLSX");
+      if(library?.read&&library?.utils?.sheet_to_json)return library;
+      throw new Error("نسخه دریافت‌شده معتبر نیست.");
+    }catch(error){failures.push(error?.message||String(error));}
+  }
+  throw new Error("دریافت کتابخانه اکسل از همه منابع جایگزین ناموفق بود. احتمالاً دسترسی شبکه به CDNها محدود است؛ اتصال اینترنت یا فیلترشکن را بررسی کنید.");
 }
 
 
