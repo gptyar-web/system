@@ -99,21 +99,27 @@ await test('Legacy public delete preserves Auth deletion after membership valida
   assert.equal(result.queries.at(-1).id,member);
   assert.equal(result.clients.every(client=>client.options.db.schema==='public'),true);
 });
-await test('Legitimate member password reset is gated before Auth mutation',async()=>{
+await test('Legitimate member password reset is optional and never activates the forced-change gate',async()=>{
   const result=await invoke(update(member,'NewPassword123!'),{schema:'school'});
   assert.deepEqual(result.result,{ok:true});
-  assert.deepEqual(result.mutations[0],{kind:'rpc',name:'apply_profile_patch',args:{p_user:member,p_actor:actor,p_patch:{must_change_password:true}}});
-  assert.equal(result.mutations[1].kind,'authUpdate');
-  assert.equal(result.mutations[1].id,member);
-  assert.equal(result.mutations[1].attrs.password,'NewPassword123!');
-  assert.equal(result.mutations[2].name,'apply_profile_patch');
+  assert.equal(result.mutations[0].kind,'authUpdate');
+  assert.equal(result.mutations[0].id,member);
+  assert.equal(result.mutations[0].attrs.password,'NewPassword123!');
+  assert.deepEqual(result.mutations[1],{kind:'rpc',name:'apply_profile_patch',args:{p_user:member,p_actor:actor,p_patch:{national_id:'0000000002',full_name:'School member',role:'student',must_change_password:false}}});
   assert.equal(result.clients.every(client=>client.options.db.schema==='school'),true);
 });
-await test('Failed password gate prevents Auth mutation',async()=>{
-  const result=await invoke(update(member,'NewPassword123!'),{schema:'school',patchError:{message:'gate error'}});
+await test('Profile update failure is reported after the Auth password change without forcing a password gate',async()=>{
+  const result=await invoke(update(member,'NewPassword123!'),{schema:'school',patchError:{message:'profile update error'}});
   assert.deepEqual(result.result,{ok:false,error:'PROFILE_UPDATE_FAILED'});
-  assert.equal(result.mutations.length,1);
-  assert.equal(result.mutations[0].kind,'rpc');
+  assert.equal(result.mutations[0].kind,'authUpdate');
+  assert.equal(result.mutations[1].kind,'rpc');
+});
+await test('Account update without an explicit password restores the national ID as the initial password',async()=>{
+  const result=await invoke(update(member),{schema:'school'});
+  assert.deepEqual(result.result,{ok:true});
+  assert.equal(result.mutations[0].kind,'authUpdate');
+  assert.equal(result.mutations[0].attrs.password,'0000000002');
+  assert.equal(result.mutations[1].args.p_patch.must_change_password,false);
 });
 await test('Retained signed token cannot delete after logout removes its session',()=>rejected({action:'delete',user_id:member},{schema:'school',sessionError:{message:'session removed'}},'UNAUTHORIZED'));
 await test('Persisted expired session rejects identity changes before any mutation',()=>rejected(update(member),{schema:'school',sessionError:{message:'session expired'}},'UNAUTHORIZED'));
