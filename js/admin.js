@@ -37,11 +37,32 @@ document.getElementById('studentExcelPreview').innerHTML=V.badge('ready')+' پی
 V.bind('#importStudentExcel',async()=>{
 if(!rows.length)throw new Error('ابتدا فایل را بررسی کنید.');
 if(!confirm(`ثبت یا به‌روزرسانی ${rows.length} دانش‌آموز انجام شود؟ حساب مدیر و دبیران حفظ می‌شوند.`))return;
-const btn=document.getElementById('importStudentExcel');btn.disabled=true;status('در حال ثبت اطلاعات امن در سرور…');
-const {data,error}=await s.sb.functions.invoke('admin-user',{body:{action:'bulk_import_students',students:rows}});
-if(error)throw error;if(!data?.ok)throw new Error(data?.error||'ثبت گروهی کامل نشد.');
-status(`عملیات پایان یافت؛ ${data.created} حساب جدید، ${data.updated} حساب به‌روزشده، ${data.failed} خطا از ${data.total} ردیف.`);
-document.getElementById('studentExcelPreview').innerHTML=c.table(['کد ملی','خطا'],(data.errors||[]).map(x=>`<tr><td>${e(x.national_id)}</td><td>${e(x.error)}</td></tr>`),'همه ردیف‌ها با موفقیت ثبت شدند.');
+const btn=document.getElementById('importStudentExcel');btn.disabled=true;
+const total=rows.length,chunkSize=20;let done=0,created=0,updated=0,failed=0,errors=[];
+const overlay=document.createElement('div');overlay.id='studentImportProgress';overlay.style.cssText='position:fixed;inset:0;z-index:99999;background:rgba(4,24,23,.72);display:grid;place-items:center;padding:20px;direction:rtl';
+overlay.innerHTML=`<section style="width:min(480px,100%);background:var(--card,#fff);color:var(--text,#123);border-radius:20px;padding:26px;box-shadow:0 20px 70px #0005"><h2 style="margin:0 0 8px">ثبت دانش‌آموزان</h2><p id="studentProgressLabel">در حال آماده‌سازی…</p><div style="height:16px;background:#dce8e5;border-radius:20px;overflow:hidden"><div id="studentProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#0b776d,#36b89c);border-radius:20px;transition:width .25s"></div></div><div style="display:flex;justify-content:space-between;margin-top:12px;font-weight:700"><span id="studentProgressCount">۰ از ${total}</span><span id="studentProgressPercent">۰٪</span></div><p id="studentProgressHint" style="font-size:13px;opacity:.75;margin-bottom:0">لطفاً صفحه را نبندید.</p></section>`;
+document.body.appendChild(overlay);
+const fa=n=>new Intl.NumberFormat('fa-IR').format(n);
+const paint=()=>{const pct=Math.floor(done/total*100);overlay.querySelector('#studentProgressBar').style.width=pct+'%';overlay.querySelector('#studentProgressCount').textContent=fa(done)+' از '+fa(total);overlay.querySelector('#studentProgressPercent').textContent=fa(pct)+'٪';overlay.querySelector('#studentProgressLabel').textContent='در حال ثبت اطلاعات دانش‌آموزان…';};
+try{
+for(let start=0;start<total;start+=chunkSize){
+const batch=rows.slice(start,start+chunkSize);
+const {data,error}=await s.sb.functions.invoke('admin-user',{body:{action:'bulk_import_students',students:batch}});
+if(error)throw error;
+if(!data)throw new Error('پاسخ سرور خالی است.');
+created+=Number(data.created||0);updated+=Number(data.updated||0);failed+=Number(data.failed||0);errors.push(...(data.errors||[]));
+done+=batch.length;paint();
+}
+overlay.querySelector('#studentProgressLabel').textContent=failed?'ثبت با خطا به پایان رسید.':'ثبت همه دانش‌آموزان با موفقیت انجام شد.';
+overlay.querySelector('#studentProgressHint').textContent='عملیات پایان یافت؛ پنجره تا چند لحظه دیگر بسته می‌شود.';
+status(`عملیات پایان یافت؛ ${created} حساب جدید، ${updated} حساب به‌روزشده، ${failed} خطا از ${total} ردیف.`);
+document.getElementById('studentExcelPreview').innerHTML=c.table(['کد ملی','خطا'],errors.map(x=>`<tr><td>${e(x.national_id)}</td><td>${e(x.error)}</td></tr>`),'همه ردیف‌ها با موفقیت ثبت شدند.');
+}catch(err){
+overlay.querySelector('#studentProgressLabel').textContent='عملیات متوقف شد؛ ثبت‌شده‌ها حفظ شده‌اند.';
+overlay.querySelector('#studentProgressHint').textContent='تا این مرحله '+fa(done)+' ردیف پردازش شده است. '+(err.message||'خطای ارتباط با سرور');
+status('ثبت تا '+done+' از '+total+' ردیف پیش رفت. برای ادامه، گزارش خطا را بررسی کنید.');
+throw err;
+}finally{btn.disabled=false;setTimeout(()=>overlay.remove(),failed?7000:3500);}
 });
 };
 V.routes.settings=async()=>{
