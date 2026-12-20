@@ -236,7 +236,7 @@ Deno.serve(async (req) => {
       await Promise.all(Array.from({length:Math.min(8,tasks.length)},()=>worker()));
       const {error:gateError}=await admin.from("profiles").update({must_change_password:false}).in("id",profiles.map((p:any)=>p.id));
       if(gateError)throw new Error("PASSWORD_GATE_UPDATE_FAILED: "+formatError(gateError));
-      return json({ok:failed===0,total:profiles.length,updated,failed,skipped,errors:errors.slice(0,50)});
+      return json({ok:true,total:profiles.length,updated,failed,skipped,errors:errors.slice(0,50)});
     }
 
     if (action === "bulk_import_teachers") {
