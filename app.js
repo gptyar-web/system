@@ -1878,7 +1878,7 @@ function mountJalaliPicker(containerId,hiddenId,initialDate=new Date(),dateOnly=
     const d=new Date(selected);d.setHours(Number.isFinite(h)?h:23,Number.isFinite(m)?m:59,0,0);
     hidden.value=dateOnly?(hasSelection?selected.toISOString().slice(0,10):""):d.toISOString();
     const out=root.querySelector(".jalali-selected");
-    if(out)out.textContent=dateOnly?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"full",timeZone:"Asia/Tehran"}).format(selected):`${new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"full",timeZone:"Asia/Tehran"}).format(d)} — ساعت ${toFaDigits(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"))}`;
+    if(out)out.textContent=dateOnly?(hasSelection?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"full",timeZone:"Asia/Tehran"}).format(selected):"تاریخی انتخاب نشده است"):`${new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"full",timeZone:"Asia/Tehran"}).format(d)} — ساعت ${toFaDigits(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"))}`;
   };
   const render=()=>{
     const first=firstPersianMonthDay(anchor), p=persianDateParts(first);
