@@ -79,8 +79,8 @@ $('#content').insertAdjacentHTML('beforeend',`<div class="card"><h3>تنظیما
 $('#schoolSettings').onsubmit=event=>event.preventDefault();
 V.bind('#saveSchoolSettings',async()=>{if(!$('#schoolSettings').reportValidity())return;await V.query(s.sb.from('school_settings').update({school_name:$('#settingSchoolName').value.trim(),passing_score:V.number('settingPass'),absence_alert_threshold:V.number('settingAbsence'),updated_by:s.profile.id,updated_at:new Date().toISOString()}).eq('id',true));c.toast('تنظیمات ذخیره شد.');});
 const updateGlobalScoreLock=async(field,input,statusId,label)=>{const value=input.checked;try{await V.query(s.sb.from('school_settings').update({[field]:value,updated_by:s.profile.id,updated_at:new Date().toISOString()}).eq('id',true));$('#'+statusId).textContent=value?'ثبت '+label+' باز است':'ثبت '+label+' بسته است';c.toast(value?'ثبت '+label+' برای همه کلاس‌ها باز شد.':'ثبت '+label+' برای همه کلاس‌ها بسته شد.');}catch(error){input.checked=!value;throw error;}};
-$('#continuousScoresOpen').onchange=()=>updateGlobalScoreLock('continuous_scores_open',$('#continuousScoresOpen'),'continuousLockStatus','نمره تکوینی');
-$('#finalScoresOpen').onchange=()=>updateGlobalScoreLock('final_scores_open',$('#finalScoresOpen'),'finalLockStatus','نمره پایانی');};
+$('#continuousScoresOpen').onchange=()=>updateGlobalScoreLock('continuous_scores_open',$('#continuousScoresOpen'),'continuousLockStatus','نمره تکوینی').catch(error=>c.toast(c.errText(error),true));
+$('#finalScoresOpen').onchange=()=>updateGlobalScoreLock('final_scores_open',$('#finalScoresOpen'),'finalLockStatus','نمره پایانی').catch(error=>c.toast(c.errText(error),true));};
 V.routes.audit=async()=>{
 if(!V.manager())throw new Error('ACCESS_DENIED');let page=0;
 V.page('گزارش تغییرات','تاریخچه تغییرات ثبت‌شده توسط سرور',`<div class="card">${V.field('auditTable','نام جدول برای فیلتر','text','',false)}${V.toolbar(V.button('loadAudit','نمایش'))}<div id="auditRows"></div></div>`);
