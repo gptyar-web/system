@@ -13,8 +13,21 @@ V.manager=()=>s.profile?.role==='manager'; V.staff=()=>['manager','teacher'].inc
 V.query=async q=>{const {data,error}=await q;if(error)throw error;return data||[];};
 V.rpc=(name,args={})=>V.query(s.sb.rpc(name,args));
 V.mountDatePickers=()=>document.querySelectorAll('#content [data-date-picker]').forEach(root=>{const target=document.getElementById(root.dataset.target),required=root.dataset.required!=='false';if(required&&target&&!target.value)target.value=root.dataset.initial||'';if(root.dataset.mounted)return;root.dataset.mounted='true';c.mountJalaliPicker(root.id,root.dataset.target,new Date(root.dataset.initial||Date.now()),true,required);});
-V.page=(title,subtitle,html)=>{c.setPage(title,subtitle);$('#content').innerHTML=html;V.mountDatePickers();};
-V.field=(id,title,type='text',value='',required=true)=>type==='time'?'<label class="v7-time-field"><span>'+e(title)+' (ساعت تهران)</span><span class="v7-time-wrap"><input id="'+id+'" type="time" class="jalali-time-control" data-time-field dir="ltr" value="'+e(value)+'" '+(required?'required':'')+'><span aria-hidden="true">◷</span></span></label>':'<label><span>'+e(title)+'</span><input id="'+id+'" type="'+type+'" value="'+e(value)+'" '+(required?'required':'')+'></label>';
+V.mountTimePickers=(root=document)=>{
+root.querySelectorAll('[data-time-field]').forEach(input=>{
+if(input.dataset.clockMounted)return;input.dataset.clockMounted='true';
+const wrap=input.closest('.v7-time-wrap'),panel=wrap?.querySelector('.v7-clock-panel'),toggle=wrap?.querySelector('.v7-clock-toggle');
+if(!panel||!toggle)return;
+const hour=panel.querySelector('[data-clock-hour]'),minute=panel.querySelector('[data-clock-minute]');
+const apply=()=>{input.value=c.toFaDigits(String(hour.value).padStart(2,'0')+':'+String(minute.value).padStart(2,'0'));input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));panel.hidden=true;toggle.setAttribute('aria-expanded','false');};
+toggle.addEventListener('click',()=>{const raw=c.toEnDigits(input.value||'08:00'),parts=raw.split(':');hour.value=/^\\d{1,2}$/.test(parts[0]||'')?String(Number(parts[0])%24).padStart(2,'0'):'08';minute.value=/^\\d{1,2}$/.test(parts[1]||'')?String(Math.min(59,Math.round(Number(parts[1])/5)*5)).padStart(2,'0'):'00';panel.hidden=!panel.hidden;toggle.setAttribute('aria-expanded',String(!panel.hidden));});
+panel.querySelector('[data-clock-apply]')?.addEventListener('click',apply);
+panel.querySelector('[data-clock-close]')?.addEventListener('click',()=>{panel.hidden=true;toggle.setAttribute('aria-expanded','false');});
+input.addEventListener('blur',()=>{const raw=c.toEnDigits(input.value.trim());if(/^([01]\\d|2[0-3]):[0-5]\\d$/.test(raw))input.value=c.toFaDigits(raw);});
+});
+};
+V.page=(title,subtitle,html)=>{c.setPage(title,subtitle);$('#content').innerHTML=html;V.mountDatePickers();V.mountTimePickers($('#content'));};
+V.field=(id,title,type='text',value='',required=true)=>type==='time'?'<label class="v7-time-field"><span>'+e(title)+' · ساعت تهران</span><span class="v7-time-wrap"><input id="'+id+'" type="text" class="jalali-time-control" data-time-field dir="ltr" inputmode="numeric" maxlength="5" placeholder="۱۴:۳۰" value="'+e(c.toFaDigits(value||'08:00'))+'" '+(required?'required':'')+'><button type="button" class="v7-clock-toggle" aria-label="انتخاب ساعت" aria-expanded="false">◷</button><span class="v7-clock-panel" hidden><span>انتخاب ساعت</span><select data-clock-hour aria-label="ساعت">'+Array.from({length:24},(_,n)=>'<option value="'+String(n).padStart(2,'0')+'">'+c.toFaDigits(String(n).padStart(2,'0'))+'</option>').join('')+'</select><b>:</b><select data-clock-minute aria-label="دقیقه">'+Array.from({length:12},(_,n)=>'<option value="'+String(n*5).padStart(2,'0')+'">'+c.toFaDigits(String(n*5).padStart(2,'0'))+'</option>').join('')+'</select><div><button type="button" data-clock-apply>تأیید</button><button type="button" data-clock-close>بستن</button></div></span></span></label>':'<label><span>'+e(title)+'</span><input id="'+id+'" type="'+type+'" value="'+e(value)+'" '+(required?'required':'')+'></label>';
 V.select=(id,title,rows,value='',empty=false)=>`<label><span>${e(title)}</span><select id="${id}">${empty?'<option value="">همه / انتخاب نشده</option>':''}${rows.map(r=>`<option value="${e(r.id)}" ${String(r.id)===String(value)?'selected':''}>${e(r.title)}</option>`).join('')}</select></label>`;
 V.options=obj=>Object.entries(obj).map(([id,title])=>({id,title}));
 V.value=id=>c.toEnDigits($('#'+id)?.value||'').trim();
