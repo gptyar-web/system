@@ -351,7 +351,11 @@ async function login(e){
   if(!/^\d{10}$/.test(nid))return toast("کد ملی باید ۱۰ رقم باشد.",true);
   const btn=$("#loginForm button[type=submit]");btn.disabled=true;
   try{
-    const {data,error}=await state.sb.auth.signInWithPassword({email:`${nid}@school.local`,password});
+    let {data,error}=await state.sb.auth.signInWithPassword({email:`${nid}@school.local`,password});
+    if(error){
+      const fallback=await state.sb.auth.signInWithPassword({email:`${nid}@student.school.local`,password});
+      data=fallback.data;error=fallback.error;
+    }
     if(error)return toast("نام کاربری یا رمز عبور نادرست است.",true);
     $("#loginPassword").value="";
     state.session=data.session; await enterApp();
