@@ -13,7 +13,7 @@ V.manager=()=>s.profile?.role==='manager'; V.staff=()=>['manager','teacher'].inc
 V.query=async q=>{const {data,error}=await q;if(error)throw error;return data||[];};
 V.rpc=(name,args={})=>V.query(s.sb.rpc(name,args));
 V.page=(title,subtitle,html)=>{c.setPage(title,subtitle);$('#content').innerHTML=html;};
-V.field=(id,title,type='text',value='',required=true)=>`<label><span>${e(title)}</span><input id="${id}" type="${type}" value="${e(value)}" ${required?'required':''}></label>`;
+V.field=(id,title,type='text',value='',required=true)=>type==='time'?'<label class="v7-time-field"><span>'+e(title)+' (ساعت تهران)</span><span class="v7-time-wrap"><input id="'+id+'" type="text" class="jalali-time-control" data-time-field inputmode="numeric" dir="ltr" maxlength="5" placeholder="۱۴:۳۰" value="'+e(value)+'" '+(required?'required':'')+'><span aria-hidden="true">◷</span></span></label>':'<label><span>'+e(title)+'</span><input id="'+id+'" type="'+type+'" value="'+e(value)+'" '+(required?'required':'')+'></label>';
 V.select=(id,title,rows,value='',empty=false)=>`<label><span>${e(title)}</span><select id="${id}">${empty?'<option value="">همه / انتخاب نشده</option>':''}${rows.map(r=>`<option value="${e(r.id)}" ${String(r.id)===String(value)?'selected':''}>${e(r.title)}</option>`).join('')}</select></label>`;
 V.options=obj=>Object.entries(obj).map(([id,title])=>({id,title}));
 V.value=id=>c.toEnDigits($('#'+id)?.value||'').trim();
@@ -24,20 +24,21 @@ V.today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tehran',year:'numeri
 V.shamsi=(x=new Date())=>{
 const parts=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:'Asia/Tehran'}).formatToParts(new Date(x));
 return ['year','month','day'].map(t=>parts.find(p=>p.type===t).value).join('/');};
-V.gregorian=text=>{
+V.gregorian=text=>{const raw=c.toEnDigits(text).trim();if(/^\d{4}-\d{2}-\d{2}$/.test(raw))return raw;const [y,m,d]=raw.split(/[/-]/).map(Number);if(!y||m<1||m>12||d<1||d>31)throw new Error('تاریخ شمسی را به صورت سال/ماه/روز وارد کنید.');const target=y*10000+m*100+d;let lo=Math.floor(Date.UTC(y+621,0,1)/86400000),hi=Math.floor(Date.UTC(y+622,11,31)/86400000);while(lo<=hi){const mid=Math.floor((lo+hi)/2),day=new Date(mid*86400000+43200000),parts=V.shamsi(day).split('/').map(Number),v=parts[0]*10000+parts[1]*100+parts[2];if(v===target)return day.toISOString().slice(0,10);if(v<target)lo=mid+1;else hi=mid-1;}throw new Error('تاریخ شمسی معتبر نیست.');};
 const [y,m,d]=c.toEnDigits(text).split(/[/-]/).map(Number);
 if(!y||m<1||m>12||d<1||d>31)throw new Error('تاریخ شمسی را به صورت سال/ماه/روز وارد کنید.');
 const target=y*10000+m*100+d;let lo=Math.floor(Date.UTC(y+621,0,1)/86400000),hi=Math.floor(Date.UTC(y+622,11,31)/86400000);
 while(lo<=hi){const mid=Math.floor((lo+hi)/2),day=new Date(mid*86400000+43200000),parts=V.shamsi(day).split('/').map(Number),v=parts[0]*10000+parts[1]*100+parts[2];
 if(v===target)return day.toISOString().slice(0,10);if(v<target)lo=mid+1;else hi=mid-1;}
 throw new Error('تاریخ شمسی معتبر نیست.');};
-V.dateField=(id,title,value=new Date(),withTime=false)=>`<label><span>${e(title)} (شمسی)</span><input id="${id}" value="${e(V.shamsi(value))}" placeholder="۱۴۰۵/۰۷/۱۰" required inputmode="numeric"></label>${withTime?V.field(id+'Time','ساعت (تهران)','text',new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Tehran'}).format(new Date(value))):''}`;
-V.stamp=id=>{const time=V.value(id+'Time');if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new Error('ساعت را به صورت ۰۸:۳۰ وارد کنید.');return V.gregorian(V.value(id))+'T'+time+':00+03:30';};
+V.dateField=(id,title,value=new Date(),withTime=false,required=true)=>{const initial=new Date(value),iso=Number.isNaN(initial.getTime())?V.today():initial.toISOString().slice(0,10);return '<div class="v7-date-field"><span class="field-title">'+e(title)+' · تقویم شمسی</span><div id="'+id+'Picker" class="jalali-picker" data-date-picker data-target="'+id+'" data-initial="'+iso+'" data-required="'+(required?'true':'false')+'"></div><input id="'+id+'" type="hidden" value="" '+(required?'required':'')+'></div>'+(withTime?V.field(id+'Time','ساعت','time',new Intl.DateTimeFormat('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Tehran'}).format(initial),required):'');};
+V.stamp=id=>{const time=V.value(id+'Time');if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw new Error('ساعت را به صورت ۰۸:۳۰ وارد کنید.');const date=V.value(id);if(!date)throw new Error('تاریخ را از تقویم شمسی انتخاب کنید.');return V.gregorian(date)+'T'+time+':00+03:30';};
 V.classes=()=>s.classes.filter(x=>V.manager()||s.assignments.some(a=>a.class_id===x.id&&a.teacher_id===s.profile.id)||s.classStudents.some(a=>a.class_id===x.id&&a.student_id===s.profile.id));
 V.classOptions=()=>V.classes().map(x=>({id:x.id,title:c.className(x.id)}));
 V.subjects=classId=>s.subjects.filter(x=>V.manager()?x.grade_id===c.byId(s.classes,classId)?.grade_id:s.assignments.some(a=>a.class_id===classId&&a.subject_id===x.id&&a.teacher_id===s.profile.id));
-V.students=classId=>s.profiles.filter(x=>x.role==='student'&&s.classStudents.some(a=>a.class_id===classId&&a.student_id===x.id));
-V.personOptions=role=>s.profiles.filter(x=>!role||x.role===role).map(x=>({id:x.id,title:x.full_name}));
+V.sortStudents=rows=>{const collator=new Intl.Collator('fa-IR',{usage:'sort',sensitivity:'base',ignorePunctuation:true});const norm=x=>String(x||'').normalize('NFC').replace(/[يى]/g,'ی').replace(/ك/g,'ک').replace(/[\u200c\u200e\u200f]/g,' ').trim().replace(/\s+/g,' ');return [...rows].sort((a,b)=>collator.compare(norm(a.last_name),norm(b.last_name))||collator.compare(norm(a.first_name),norm(b.first_name))||collator.compare(norm(a.full_name),norm(b.full_name)));};
+V.students=classId=>V.sortStudents(s.profiles.filter(x=>x.role==='student'&&s.classStudents.some(a=>a.class_id===classId&&a.student_id===x.id)));
+V.personOptions=role=>V.sortStudents(s.profiles.filter(x=>!role||x.role===role)).map(x=>({id:x.id,title:x.full_name}));
 V.bind=(selector,fn)=>document.querySelectorAll(selector).forEach(b=>b.onclick=async event=>{
 if(b.disabled)return;b.disabled=true;try{await fn(b,event);}catch(error){c.toast(c.errText(error),true);}finally{if(b.isConnected)b.disabled=false;}});
 V.badge=x=>`<span class="badge ${['absent','unexcused','negative','rejected'].includes(x)?'warn':''}">${e(V.label(x))}</span>`;
