@@ -230,6 +230,10 @@ function userName(id){return byId(state.profiles,id)?.full_name||"-";}
 function modal(title, body, onSubmit, submitText="ذخیره"){
   $("#modalTitle").textContent=title; $("#modalBody").innerHTML=body; $("#modalSubmit").textContent=submitText;
   $("#modalSubmit").onclick=async()=>{
+    const missingDate=[...$("#modalBody").querySelectorAll("[data-date-picker][data-required='true']")].some(root=>!$("#"+root.dataset.target)?.value);
+    if(missingDate){toast("تاریخ را از تقویم شمسی انتخاب کنید.",true);return;}
+    const badTime=[...$("#modalBody").querySelectorAll("[data-time-field]")].find(input=>{input.value=toEnDigits(input.value);return input.value!==""&&!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(input.value);});
+    if(badTime){toast("ساعت را به صورت ۱۴:۳۰ وارد کنید.",true);badTime.focus();return;}
     if(!$("#modalForm").reportValidity())return;
     const btn=$("#modalSubmit"), old=btn.textContent;
     btn.disabled=true; btn.textContent="در حال ذخیره…";
@@ -238,6 +242,10 @@ function modal(title, body, onSubmit, submitText="ذخیره"){
     finally{btn.disabled=false; btn.textContent=old;}
   };
   $("#modal").showModal();
+  requestAnimationFrame(()=>$("#modalBody").querySelectorAll("[data-date-picker]").forEach(root=>{
+    if(root.dataset.mounted)return;root.dataset.mounted="true";
+    mountJalaliPicker(root.id,root.dataset.target,new Date(root.dataset.initial||Date.now()),true);
+  }));
 }
 function num(v){if(v===""||v===null||v===undefined)return null; const n=Number(toEnDigits(v)); if(Number.isNaN(n)||n<0||n>20) throw new Error("نمره باید بین ۰ تا ۲۰ باشد."); return n;}
 function setPage(title,subtitle){$("#pageTitle").textContent=title;$("#pageSubtitle").textContent=subtitle||"";}
@@ -714,21 +722,22 @@ async function loadScoreGrid(){
       ||String(a.id).localeCompare(String(b.id)));
   const {data:scores,error}=await state.sb.from("scores").select("*").eq("class_id",classId).eq("subject_id",subjectId).eq("period",period);
   if(error)throw error; const sm=new Map((scores||[]).map(s=>[s.student_id,s]));
-  const rows=students.map((st,index)=>{const s=sm.get(st.id)||{}; return `<tr data-student="${st.id}"><td class="row-number">${toFaDigits(index+1)}</td><td>${esc(st.full_name)}</td>
-    <td><input class="score-input cont ${s.continuous_locked?"locked-input":""}" type="text" inputmode="decimal" min="0" max="20" step=".25" value="${s.continuous_score??""}" ${s.continuous_locked?"disabled":""}></td>
-    <td><input class="score-input fin ${s.final_locked?"locked-input":""}" type="text" inputmode="decimal" min="0" max="20" step=".25" value="${s.final_score??""}" ${s.final_locked?"disabled":""}></td>
-    <td class="score-summary">${s.lesson_score??"-"}</td><td>${s.continuous_locked?'<span class="badge warn">تکوینی قفل</span>':""} ${s.final_locked?'<span class="badge warn">پایانی قفل</span>':""}</td></tr>`;});
-  const lockButtons=state.profile.role==="manager"?
-  `<button class="btn btn-ghost" id="lockBtn">قفل نمرات</button><button class="btn btn-ghost" id="unlockBtn">بازگشایی</button>`:
-  `<button class="btn btn-ghost" id="finalizeBtn">ثبت نهایی نمرات</button>`;
+  const {data:globalScoreSettings,error:globalSettingsError}=await state.sb.from("school_settings").select("continuous_scores_open,final_scores_open").eq("id",true).single();
+  if(globalSettingsError)throw globalSettingsError;
+  const isManager=state.profile.role==="manager";
+  const continuousGloballyLocked=!isManager&&globalScoreSettings.continuous_scores_open===false;
+  const finalGloballyLocked=!isManager&&globalScoreSettings.final_scores_open===false;
+  const rows=students.map((st,index)=>{const s=sm.get(st.id)||{};const contLocked=s.continuous_locked||continuousGloballyLocked,finLocked=s.final_locked||finalGloballyLocked; return `<tr data-student="${st.id}"><td class="row-number">${toFaDigits(index+1)}</td><td>${esc(st.full_name)}</td>
+    <td><input class="score-input cont ${contLocked?"locked-input":""}" type="text" inputmode="decimal" min="0" max="20" step=".25" value="${s.continuous_score??""}" ${contLocked?"disabled":""}></td>
+    <td><input class="score-input fin ${finLocked?"locked-input":""}" type="text" inputmode="decimal" min="0" max="20" step=".25" value="${s.final_score??""}" ${finLocked?"disabled":""}></td>
+    <td class="score-summary">${s.lesson_score??"-"}</td><td>${contLocked?'<span class="badge warn">تکوینی قفل</span>':""} ${finLocked?'<span class="badge warn">پایانی قفل</span>':""}</td></tr>`;});
+  const lockButtons=isManager?"":`<button class="btn btn-ghost" id="finalizeBtn">ثبت نهایی نمرات</button>`;
   $("#scoreArea").innerHTML=`<div class="card"><div class="panel-head"><div><h3>${esc(className(classId))} — ${esc(subjectName(subjectId))}</h3><p class="muted">فرمول: (تکوینی + پایانی) ÷ ۲</p></div>
   <div class="actions"><button class="btn btn-primary" id="saveScores">ثبت نمرات</button>${lockButtons}</div></div><br>
   ${table(["ردیف","نام و نام خانوادگی","تکوینی","پایانی","نمره درس","وضعیت"],rows,"دانش‌آموزی در این کلاس ثبت نشده است.")}</div>`;
   document.querySelectorAll("#scoreArea tbody input").forEach(inp=>inp.addEventListener("input",e=>{const tr=e.target.closest("tr"),a=tr.querySelector(".cont").value,b=tr.querySelector(".fin").value;tr.querySelector(".score-summary").textContent=(a!==""&&b!=="")?((Number(toEnDigits(a))+Number(toEnDigits(b)))/2).toFixed(2):"-";}));
   $("#saveScores").onclick=()=>saveScores(classId,subjectId,period);
   if($("#finalizeBtn"))$("#finalizeBtn").onclick=()=>chooseLock(classId,subjectId,period,true,false);
-  if($("#lockBtn"))$("#lockBtn").onclick=()=>chooseLock(classId,subjectId,period,true,true);
-  if($("#unlockBtn"))$("#unlockBtn").onclick=()=>chooseLock(classId,subjectId,period,false,true);
 }
 async function saveScores(classId,subjectId,period){
   const rows=[...document.querySelectorAll("#scoreArea tbody tr")];
@@ -1847,7 +1856,7 @@ async function importSchoolExcel(data,onProgress=()=>{}){
 }
 
 function persianDateParts(date){
-  const parts=new Intl.DateTimeFormat("en-US-u-ca-persian",{year:"numeric",month:"numeric",day:"numeric"}).formatToParts(date);
+  const parts=new Intl.DateTimeFormat("en-US-u-ca-persian",{year:"numeric",month:"numeric",day:"numeric",timeZone:"Asia/Tehran"}).formatToParts(date);
   const get=t=>Number(parts.find(p=>p.type===t)?.value);
   return {year:get("year"),month:get("month"),day:get("day")};
 }
@@ -1857,15 +1866,17 @@ function firstPersianMonthDay(date){
   while(persianDateParts(d).day!==1&&guard-->0)d.setDate(d.getDate()-1);
   return d;
 }
-function mountJalaliPicker(containerId,hiddenId,initialDate=new Date()){
+function mountJalaliPicker(containerId,hiddenId,initialDate=new Date(),dateOnly=false){
   const root=document.getElementById(containerId), hidden=document.getElementById(hiddenId);
+  if(!root||!hidden)return;
   let selected=new Date(initialDate), anchor=new Date(initialDate), time="23:59";
+  selected.setHours(12,0,0,0);anchor.setHours(12,0,0,0);
   const sync=()=>{
     const [h,m]=toEnDigits(time).split(":").map(Number);
     const d=new Date(selected);d.setHours(Number.isFinite(h)?h:23,Number.isFinite(m)?m:59,0,0);
-    hidden.value=d.toISOString();
+    hidden.value=dateOnly?selected.toISOString().slice(0,10):d.toISOString();
     const out=root.querySelector(".jalali-selected");
-    if(out)out.textContent=`${new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"full"}).format(d)} — ساعت ${toFaDigits(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"))}`;
+    if(out)out.textContent=dateOnly?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"full",timeZone:"Asia/Tehran"}).format(selected):`${new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"full",timeZone:"Asia/Tehran"}).format(d)} — ساعت ${toFaDigits(String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"))}`;
   };
   const render=()=>{
     const first=firstPersianMonthDay(anchor), p=persianDateParts(first);
@@ -1877,11 +1888,11 @@ function mountJalaliPicker(containerId,hiddenId,initialDate=new Date()){
     root.innerHTML=`<div class="jalali-head"><button type="button" class="icon-btn prev-month">‹</button><strong>${new Intl.DateTimeFormat("fa-IR-u-ca-persian",{month:"long",year:"numeric"}).format(first)}</strong><button type="button" class="icon-btn next-month">›</button></div>
       <div class="week-row">${["ش","ی","د","س","چ","پ","ج"].map(x=>`<span>${x}</span>`).join("")}</div>
       <div class="days-grid">${Array(offset).fill('<span></span>').join("")}${days.map(day=>{const pp=persianDateParts(day),active=day.toDateString()===selected.toDateString();return `<button type="button" data-ts="${day.getTime()}" class="${active?"selected":""}">${pp.day}</button>`}).join("")}</div>
-      <div class="jalali-time"><label><span>ساعت</span><input class="jalali-time-input" inputmode="numeric" value="${time}"></label><div class="jalali-selected"></div></div>`;
+      ${dateOnly?'<div class="jalali-selected"></div>':`<div class="jalali-time"><label><span>ساعت</span><input class="jalali-time-input" inputmode="numeric" value="${time}"></label><div class="jalali-selected"></div></div>`}`;
     root.querySelector(".prev-month").onclick=()=>{const x=firstPersianMonthDay(anchor);x.setDate(x.getDate()-1);anchor=x;render()};
     root.querySelector(".next-month").onclick=()=>{const x=new Date(days[days.length-1]);x.setDate(x.getDate()+1);anchor=x;render()};
     root.querySelectorAll(".days-grid button").forEach(b=>b.onclick=()=>{selected=new Date(Number(b.dataset.ts));anchor=new Date(selected);render();sync()});
-    root.querySelector(".jalali-time-input").oninput=e=>{time=e.target.value;sync()};
+    if(!dateOnly)root.querySelector(".jalali-time-input").oninput=e=>{time=e.target.value;sync()};
     sync();
   };
   render();
