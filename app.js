@@ -243,6 +243,7 @@ function modal(title, body, onSubmit, submitText="ذخیره"){
   };
   $("#modal").showModal();
   $("#modalBody").querySelectorAll("[data-date-picker]").forEach(root=>{
+    const target=$("#"+root.dataset.target);if(target&&!target.value)target.value=root.dataset.initial||"";
     if(root.dataset.mounted)return;root.dataset.mounted="true";
     mountJalaliPicker(root.id,root.dataset.target,new Date(root.dataset.initial||Date.now()),true);
   });
