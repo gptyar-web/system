@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
+<title id="title">چشم‌انداز آموزشی الهام‌گرفته از اصفهان</title><desc id="desc">تصویرسازی برداری از مدرسه‌ای مدرن در میان قوس‌های معماری ایرانی و باغی آرام.</desc>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0b5960"/><stop offset=".58" stop-color="#3d9690"/><stop offset="1" stop-color="#e6c58e"/></linearGradient>
+ <linearGradient id="ground" x2="0" y2="1"><stop stop-color="#d8c49b"/><stop offset="1" stop-color="#f0e5ca"/></linearGradient>
+ <linearGradient id="arch" x2="1" y2="1"><stop stop-color="#f8e7c7"/><stop offset="1" stop-color="#cba879"/></linearGradient>
+ <linearGradient id="glass" x2="0" y2="1"><stop stop-color="#b6e4dc"/><stop offset="1" stop-color="#317d7b"/></linearGradient>
+ <radialGradient id="sun"><stop stop-color="#fff5ce"/><stop offset="1" stop-color="#f6c978" stop-opacity="0"/></radialGradient>
+ <pattern id="tile" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M19 0 38 19 19 38 0 19Z" fill="none" stroke="#f8e9c9" stroke-opacity=".23" stroke-width="2"/><circle cx="19" cy="19" r="4" fill="#f8e9c9" fill-opacity=".2"/></pattern>
+</defs>
+<rect width="1600" height="1000" fill="url(#sky)"/>
+<circle cx="1230" cy="205" r="240" fill="url(#sun)"/><circle cx="1230" cy="205" r="88" fill="#f8d99b" opacity=".92"/>
+<path d="M0 580Q260 420 520 555T1040 520T1600 510V1000H0Z" fill="#2e7770" opacity=".45"/>
+<path d="M0 690Q330 565 640 680T1260 630T1600 660V1000H0Z" fill="url(#ground)"/>
+<!-- distant architecture -->
+<g fill="#e5d2ad" opacity=".65"><path d="M80 690V510Q80 390 210 390T340 510V690Z"/><path d="M1260 680V475Q1260 360 1380 360T1500 475V680Z"/></g>
+<g fill="#b68e61" opacity=".45"><path d="M130 690V525Q130 435 210 435T290 525V690Z"/><path d="M1305 680V500Q1305 410 1380 410T1455 500V680Z"/></g>
+<!-- central school building -->
+<path d="M310 720V570Q310 520 365 520H1235Q1290 520 1290 570V720Z" fill="#f4e4c5"/>
+<path d="M260 575 800 360 1340 575Z" fill="#b88c5d"/>
+<path d="M305 570 800 390 1295 570Z" fill="#e9d2a8"/>
+<path d="M390 720V580Q390 465 510 465T630 580V720Z" fill="url(#arch)"/>
+<path d="M430 720V585Q430 505 510 505T590 585V720Z" fill="url(#glass)"/>
+<path d="M970 720V580Q970 465 1090 465T1210 580V720Z" fill="url(#arch)"/>
+<path d="M1010 720V585Q1010 505 1090 505T1170 585V720Z" fill="url(#glass)"/>
+<path d="M675 720V560Q675 455 800 455T925 560V720Z" fill="#c59b6b"/>
+<path d="M718 720V570Q718 490 800 490T882 570V720Z" fill="#0d5c5b"/>
+<path d="M748 720V580Q748 520 800 520T852 580V720Z" fill="url(#glass)"/>
+<path d="M310 720H1290" stroke="#b48b60" stroke-width="18"/>
+<path d="M350 548H1250" stroke="#fff4dd" stroke-width="10" opacity=".8"/>
+<path d="M310 570H1290V720H310Z" fill="url(#tile)" opacity=".8"/>
+<!-- foreground garden -->
+<path d="M0 800Q350 710 700 800T1600 780V1000H0Z" fill="#1e6b5c"/>
+<path d="M0 875Q400 790 800 875T1600 850V1000H0Z" fill="#164e4a"/>
+<path d="M650 1000Q800 850 950 1000Z" fill="#e3c28d" opacity=".75"/>
+<g fill="#f1d5a5" opacity=".8"><path d="M120 790q-35-85 0-125 35 40 0 125"/><path d="M1450 790q-35-85 0-125 35 40 0 125"/><path d="M220 835q-25-65 0-98 25 33 0 98"/><path d="M1370 835q-25-65 0-98 25 33 0 98"/></g>
+<g fill="#174e48"><circle cx="105" cy="760" r="78"/><circle cx="1490" cy="750" r="88"/><circle cx="235" cy="800" r="52"/><circle cx="1360" cy="800" r="58"/></g>
+<g fill="#e8c98f"><circle cx="100" cy="720" r="12"/><circle cx="145" cy="745" r="9"/><circle cx="1475" cy="710" r="13"/><circle cx="1400" cy="755" r="9"/></g>
+<path d="M0 950Q300 900 600 950T1200 940T1600 950" fill="none" stroke="#d7b77f" stroke-opacity=".55" stroke-width="5"/>
+</svg>
