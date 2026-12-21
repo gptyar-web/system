@@ -490,8 +490,8 @@ function buildNav(){
   ];
   if(state.representatives.some(r=>r.student_id===state.profile.id)) studentMenu.splice(4,0,["discipline","ثبت انضباط"]);
   const menus={
-    manager:[["dashboard","داشبورد"],["users","کاربران"],["structure","پایه، کلاس و درس"],["assignments","تخصیص‌ها و نماینده"],["class292","تخصیص دبیران کلاس ۲۹۲"],["scores","ثبت نمرات"],["homeworkGrades","نمرات تکالیف"],["excel","ورود از اکسل"],["teacherExcel","ورود گروهی دبیران"],["announcements","اطلاعیه‌ها"],["settings","تنظیمات سامانه"]],
-    teacher:[["dashboard","داشبورد"],["scores","ثبت نمرات"],["homework","تکالیف"],["groups","گروه‌های کلاسی"],["announcements","اطلاعیه‌ها"],["objections","اعتراضات"]],
+    manager:[["dashboard","داشبورد"],["classroom","دفتر کلاسی"],["users","کاربران"],["structure","پایه، کلاس و درس"],["assignments","تخصیص‌ها و نماینده"],["class292","تخصیص دبیران کلاس ۲۹۲"],["scores","ثبت نمرات"],["homeworkGrades","نمرات تکالیف"],["excel","ورود از اکسل"],["teacherExcel","ورود گروهی دبیران"],["announcements","اطلاعیه‌ها"],["settings","تنظیمات سامانه"]],
+    teacher:[["dashboard","داشبورد"],["classroom","دفتر کلاسی"],["scores","ثبت نمرات"],["homework","تکالیف"],["groups","گروه‌های کلاسی"],["announcements","اطلاعیه‌ها"],["objections","اعتراضات"]],
     student:studentMenu
   };
   menus[state.profile.role].push(...(window.SchoolV7?.menu()||[]));
@@ -548,6 +548,7 @@ async function navigate(route){
     if(route==="structure")return await renderStructure();
     if(route==="assignments")return await renderAssignments();
     if(route==="class292")return await renderAssignments();
+    if(route==="classroom")return await renderClassroomJournal();
     if(route==="scores")return await renderScores();
     if(route==="announcements")return await renderAnnouncements();
     if(route==="objections")return await renderObjections();
@@ -746,7 +747,78 @@ async function renderAssignments(){
   document.querySelectorAll(".del-rep").forEach(b=>b.onclick=async()=>{await state.sb.from("class_representatives").delete().eq("class_id",b.dataset.c);await refreshRefs(true);renderAssignments();});
 }
 
-async function renderScores(){
+async async function renderClassroomJournal(){
+  setPage("دفتر کلاسی","حضور و غیاب، نمرات، انضباط و دعوت اولیا");
+  await refreshRefs();
+  const isManager=state.profile.role==="manager";
+  const courses=isManager?state.classes.flatMap(c=>state.subjects.filter(x=>x.grade_id===c.grade_id).map(x=>({class_id:c.id,subject_id:x.id}))):state.assignments.filter(x=>x.teacher_id===state.profile.id);
+  const unique=[...new Map(courses.map(x=>[x.class_id+"|"+x.subject_id,x])).values()];
+  if(!unique.length){$("#content").innerHTML='<div class="card empty">هیچ کلاس و درسی به حساب شما تخصیص داده نشده است.</div>';return;}
+  const options=unique.map(x=>'<option value="'+x.class_id+'|'+x.subject_id+'">'+esc(className(x.class_id))+' — '+esc(subjectName(x.subject_id))+'</option>').join("");
+  $("#content").innerHTML='<div class="card"><div class="toolbar"><label><span>کلاس و درس</span><select id="journalCourse">'+options+'</select></label><label><span>جلسه</span><select id="journalSession" disabled></select></label><button class="btn btn-primary" id="newJournalSession">+ جلسه جدید</button></div><div id="journalMeta" class="muted" style="margin-top:10px"></div></div><div class="card"><div id="journalTabs" class="actions" style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn btn-primary" data-jtab="attendance">حضور و غیاب</button><button class="btn btn-ghost" data-jtab="scores">ثبت نمره</button><button class="btn btn-ghost" data-jtab="behavior">ثبت بی‌انضباطی و تشویقی</button><button class="btn btn-ghost" data-jtab="invitations">ثبت دعوت از اولیا</button></div><div id="journalArea" style="margin-top:16px"></div></div>';
+  let course=null,session=null,sessions=[],students=[],activeTab="attendance",attendanceMap=new Map();
+  const collator=new Intl.Collator("fa-IR",{sensitivity:"base",ignorePunctuation:true});
+  const normalize=v=>String(v||"").normalize("NFC").replace(/[يى]/g,"ی").replace(/ك/g,"ک").replace(/[\u200c\u200f\u200e]/g," ").trim().replace(/\s+/g," ");
+  const dateFa=v=>v?new Intl.DateTimeFormat("fa-IR-u-ca-persian",{dateStyle:"full",timeZone:"Asia/Tehran"}).format(new Date(v+"T12:00:00")):"—";
+  const statusOptions=[["present","حاضر"],["absent","غایب"],["excused","غیبت موجه"],["late","تأخیر"]];
+  const statusLabel=v=>statusOptions.find(x=>x[0]===v)?.[1]||"ثبت نشده";
+  const loadSessions=async()=>{
+    const parts=$("#journalCourse").value.split("|");course={classId:parts[0],subjectId:parts[1]};
+    const ids=state.classStudents.filter(x=>x.class_id===course.classId).map(x=>x.student_id);
+    students=state.profiles.filter(x=>ids.includes(x.id)&&x.role==="student").sort((a,b)=>collator.compare(normalize(a.last_name||a.full_name),normalize(b.last_name||b.full_name))||collator.compare(normalize(a.first_name),normalize(b.first_name))||collator.compare(normalize(a.full_name),normalize(b.full_name)));
+    const result=await state.sb.from("classroom_sessions").select("*").eq("class_id",course.classId).eq("subject_id",course.subjectId).order("session_number");
+    if(result.error)throw result.error;sessions=result.data||[];
+    const sel=$("#journalSession");
+    sel.innerHTML=sessions.length?sessions.map(x=>'<option value="'+x.id+'">جلسه '+toFaDigits(x.session_number)+' — '+dateFa(x.session_date)+'</option>').join(""):'<option value="">جلسه‌ای ثبت نشده</option>';
+    sel.disabled=!sessions.length;session=sessions.length?sessions[sessions.length-1]:null;if(session)sel.value=session.id;
+    await renderJournalTab();
+  };
+  const setTab=()=>document.querySelectorAll("[data-jtab]").forEach(b=>{b.classList.toggle("btn-primary",b.dataset.jtab===activeTab);b.classList.toggle("btn-ghost",b.dataset.jtab!==activeTab);});
+  const renderJournalTab=async()=>{
+    setTab();const area=$("#journalArea");
+    if(!session){$("#journalMeta").textContent="برای این درس هنوز جلسه‌ای ایجاد نشده است.";area.innerHTML='<div class="empty">برای شروع روی «جلسه جدید» بزنید.</div>';return;}
+    $("#journalMeta").textContent="جلسه "+toFaDigits(session.session_number)+" · "+dateFa(session.session_date)+" · "+toFaDigits(students.length)+" دانش‌آموز";
+    if(activeTab==="attendance"){
+      const res=await state.sb.from("attendance_records").select("*").eq("classroom_session_id",session.id);if(res.error)throw res.error;
+      attendanceMap=new Map((res.data||[]).map(x=>[x.student_id,x]));
+      const rows=students.map((st,i)=>{const old=attendanceMap.get(st.id),v=old?.status||"present";return '<tr><td>'+toFaDigits(i+1)+'</td><td>'+esc(st.full_name)+'</td><td><select class="journal-attendance" data-student="'+st.id+'">'+statusOptions.map(x=>'<option value="'+x[0]+'" '+(x[0]===v?'selected':'')+'>'+x[1]+'</option>').join("")+'</select></td><td class="journal-save-state">'+(old?'<span class="badge">ذخیره شده</span>':'<span class="muted">ذخیره نشده</span>')+'</td></tr>';}).join("");
+      area.innerHTML='<div class="panel-head"><div><h3>حضور و غیاب</h3><p class="muted">تغییر وضعیت هر دانش‌آموز خودکار ذخیره می‌شود.</p></div></div>'+table(["ردیف","نام و نام خانوادگی","وضعیت","ذخیره"],rows,"دانش‌آموزی در این کلاس ثبت نشده است.");
+      area.querySelectorAll(".journal-attendance").forEach(sel=>sel.onchange=async()=>{
+        const id=sel.dataset.student,old=attendanceMap.get(id),tr=sel.closest("tr");sel.disabled=true;tr.querySelector(".journal-save-state").textContent="در حال ذخیره…";
+        try{const payload={student_id:id,class_id:course.classId,subject_id:course.subjectId,classroom_session_id:session.id,attendance_date:session.session_date,status:sel.value,delay_minutes:0,recorded_by:state.profile.id,updated_at:new Date().toISOString()};
+          if(old){const r=await state.sb.from("attendance_records").update(payload).eq("id",old.id);if(r.error)throw r.error;}
+          else{const r=await state.sb.from("attendance_records").insert(payload).select("*").single();if(r.error)throw r.error;attendanceMap.set(id,r.data);}
+          tr.querySelector(".journal-save-state").innerHTML='<span class="badge">ذخیره شد</span>';
+        }catch(e){toast(errText(e),true);tr.querySelector(".journal-save-state").textContent="خطا در ذخیره";}finally{sel.disabled=false;}
+      });
+    }else if(activeTab==="scores"){
+      const period="نوبت اول",res=await state.sb.from("scores").select("*").eq("class_id",course.classId).eq("subject_id",course.subjectId).eq("period",period);if(res.error)throw res.error;
+      const map=new Map((res.data||[]).map(x=>[x.student_id,x]));
+      const rows=students.map((st,i)=>{const sc=map.get(st.id)||{};return '<tr data-student="'+st.id+'"><td>'+toFaDigits(i+1)+'</td><td>'+esc(st.full_name)+'</td><td><input class="journal-cont" inputmode="decimal" value="'+(sc.continuous_score??"")+'" placeholder="—"></td><td><input class="journal-final" inputmode="decimal" value="'+(sc.final_score??"")+'" placeholder="—"></td></tr>';}).join("");
+      area.innerHTML='<h3>ثبت نمرات</h3><div class="toolbar" style="margin:12px 0"><label><span>نمره یکسان برای همه</span><input id="journalBulkScore" inputmode="decimal" placeholder="مثلاً ۲۰"></label><label><span>نوع نمره</span><select id="journalBulkType"><option value="continuous">تکوینی</option><option value="final">پایانی</option></select></label><button class="btn btn-ghost" id="journalBulkApply">اعمال برای همه</button><label><span>دوره</span><select id="journalPeriod"><option value="نوبت اول">نوبت اول</option><option value="نوبت دوم">نوبت دوم</option></select></label></div>'+table(["ردیف","نام دانش‌آموز","تکوینی","پایانی"],rows)+ '<div class="actions" style="justify-content:flex-end;margin-top:14px"><button class="btn btn-primary" id="journalSaveScores">ذخیره نمرات</button></div>';
+      $("#journalBulkApply").onclick=()=>{const raw=toEnDigits($("#journalBulkScore").value.trim()),v=Number(raw);if(raw===""||!Number.isFinite(v)||v<0||v>20)return toast("نمره باید بین ۰ تا ۲۰ باشد.",true);area.querySelectorAll($("#journalBulkType").value==="continuous"?".journal-cont":".journal-final").forEach(x=>x.value=String(v));};
+      $("#journalSaveScores").onclick=async()=>{const jobs=[...area.querySelectorAll("tbody tr")].map(tr=>({p_student:tr.dataset.student,p_class:course.classId,p_subject:course.subjectId,p_period:$("#journalPeriod").value,p_continuous:num(tr.querySelector(".journal-cont").value),p_final:num(tr.querySelector(".journal-final").value)}));const btn=$("#journalSaveScores");btn.disabled=true;try{for(let i=0;i<jobs.length;i+=10){const out=await Promise.all(jobs.slice(i,i+10).map(x=>state.sb.rpc("save_score",x)));const bad=out.find(x=>x.error);if(bad)throw bad.error;}toast("نمرات ذخیره شدند.");}catch(e){toast(errText(e),true);}finally{btn.disabled=false;}};
+    }else if(activeTab==="behavior"){
+      const res=await state.sb.from("behavior_categories").select("id,title").order("title");if(res.error)throw res.error;const cats=res.data||[],catOptions=cats.map(x=>'<option value="'+x.id+'">'+esc(x.title)+'</option>').join("");
+      const rows=students.map((st,i)=>'<tr data-student="'+st.id+'"><td>'+toFaDigits(i+1)+'</td><td>'+esc(st.full_name)+'</td><td><select class="journal-behavior-type"><option value="positive">تشویقی</option><option value="negative">بی‌انضباطی</option></select></td><td><select class="journal-behavior-category">'+catOptions+'</select><input class="journal-behavior-note" placeholder="شرح کوتاه" style="margin-top:6px"></td><td><button class="btn btn-primary journal-behavior-save">ثبت</button></td></tr>').join("");
+      area.innerHTML='<h3>ثبت بی‌انضباطی و تشویقی</h3>'+table(["ردیف","دانش‌آموز","نوع","دسته و شرح","عملیات"],rows);
+      area.querySelectorAll(".journal-behavior-save").forEach(btn=>btn.onclick=async()=>{const tr=btn.closest("tr"),type=tr.querySelector(".journal-behavior-type").value,cat=tr.querySelector(".journal-behavior-category").value,note=tr.querySelector(".journal-behavior-note").value.trim();if(!cat||!note)return toast("دسته و شرح رویداد را وارد کنید.",true);btn.disabled=true;try{const r=await state.sb.from("behavior_events").insert({student_id:tr.dataset.student,class_id:course.classId,subject_id:course.subjectId,event_date:session.session_date,category:cat,event_type:type,title:cats.find(x=>x.id===cat)?.title||"رویداد کلاسی",description:note,points:type==="positive"?1:-1,recorded_by:state.profile.id});if(r.error)throw r.error;toast("رویداد ثبت شد.");tr.querySelector(".journal-behavior-note").value="";}catch(e){toast(errText(e),true);}finally{btn.disabled=false;}});
+    }else if(activeTab==="invitations"){
+      const res=await state.sb.from("classroom_parent_invitations").select("*").eq("class_id",course.classId).eq("subject_id",course.subjectId).order("invitation_date",{ascending:false}).limit(50);if(res.error)throw res.error;
+      const studentOptions=students.map(x=>'<option value="'+x.id+'">'+esc(x.full_name)+'</option>').join("");
+      const rows=(res.data||[]).map(x=>'<tr><td>'+esc(userName(x.student_id))+'</td><td>'+dateFa(x.invitation_date)+'</td><td>'+esc(x.reason)+'</td><td>'+esc(({planned:"برنامه‌ریزی‌شده",sent:"دعوت‌شده",attended:"حاضر شد",cancelled:"لغو"})[x.status]||x.status)+'</td></tr>').join("");
+      area.innerHTML='<h3>ثبت دعوت از اولیا</h3><div class="form-grid"><label><span>دانش‌آموز</span><select id="journalInviteStudent">'+studentOptions+'</select></label><label><span>تاریخ دعوت</span><input id="journalInviteDate" type="date" value="'+session.session_date+'"></label><label><span>نام ولی</span><input id="journalGuardianName" placeholder="نام پدر یا مادر"></label><label><span>شماره تماس</span><input id="journalGuardianPhone" inputmode="tel" placeholder="اختیاری"></label><label class="wide"><span>علت دعوت</span><input id="journalInviteReason" maxlength="500" placeholder="علت دعوت از اولیا"></label><label class="wide"><span>توضیحات</span><textarea id="journalInviteNotes" rows="2"></textarea></label></div><div class="actions" style="justify-content:flex-end;margin:12px 0"><button class="btn btn-primary" id="journalSaveInvite">ثبت دعوت</button></div><h3>سوابق دعوت‌ها</h3>'+table(["دانش‌آموز","تاریخ","علت","وضعیت"],rows,"هنوز دعوتی ثبت نشده است.");
+      $("#journalSaveInvite").onclick=async()=>{const reason=$("#journalInviteReason").value.trim();if(reason.length<2)return toast("علت دعوت را وارد کنید.",true);const btn=$("#journalSaveInvite");btn.disabled=true;try{const r=await state.sb.from("classroom_parent_invitations").insert({student_id:$("#journalInviteStudent").value,class_id:course.classId,subject_id:course.subjectId,teacher_id:state.profile.id,invitation_date:$("#journalInviteDate").value,guardian_name:$("#journalGuardianName").value.trim()||null,contact_phone:$("#journalGuardianPhone").value.trim()||null,reason,notes:$("#journalInviteNotes").value.trim()||null});if(r.error)throw r.error;toast("دعوت اولیا ثبت شد.");await renderJournalTab();}catch(e){toast(errText(e),true);}finally{btn.disabled=false;}};
+    }
+  };
+  $("#journalCourse").onchange=async()=>{session=null;await loadSessions();};
+  $("#journalSession").onchange=async()=>{session=sessions.find(x=>x.id===$("#journalSession").value)||null;await renderJournalTab();};
+  $("#newJournalSession").onclick=async()=>{const max=Math.max(0,...sessions.map(x=>Number(x.session_number)||0)),d=new Date(),date=new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);const r=await state.sb.from("classroom_sessions").insert({class_id:course.classId,subject_id:course.subjectId,teacher_id:state.profile.id,session_number:max+1,session_date:date}).select("*").single();if(r.error)return toast(errText(r.error),true);sessions.push(r.data);session=r.data;$("#journalSession").disabled=false;$("#journalSession").innerHTML=sessions.map(x=>'<option value="'+x.id+'">جلسه '+toFaDigits(x.session_number)+' — '+dateFa(x.session_date)+'</option>').join("");$("#journalSession").value=session.id;await renderJournalTab();};
+  $("#journalTabs").querySelectorAll("[data-jtab]").forEach(b=>b.onclick=async()=>{activeTab=b.dataset.jtab;try{await renderJournalTab();}catch(e){toast(errText(e),true);}});
+  await loadSessions();
+}
+
+function renderScores(){
   setPage("ثبت نمرات","نمره تکوینی، پایانی و محاسبه خودکار نمره درس");
   await refreshRefs();
   const asgs=state.profile.role==="manager"
