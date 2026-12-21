@@ -526,15 +526,13 @@ Deno.serve(async (req) => {
       // Auth is shared by multiple applications in this Supabase project.
       // Only the school profile is disabled/enabled; the Auth identity and
       // records belonging to other applications are deliberately preserved.
-      const { error } = schema === "public"
+      const { error } = action === "set_active" || schema === "public"
         ? await admin.rpc("apply_profile_patch", {
             p_user: userId,
             p_actor: authData.user.id,
             p_patch: { active },
           })
-        : action === "delete"
-          ? await admin.rpc("remove_profile_access", { p_user: userId, p_actor: authData.user.id })
-          : await admin.rpc("restore_profile_access", { p_user: userId, p_actor: authData.user.id });
+        : await admin.rpc("remove_profile_access", { p_user: userId, p_actor: authData.user.id });
       if (error) {
         throw new Error("PROFILE_DELETE_FAILED");
       }
