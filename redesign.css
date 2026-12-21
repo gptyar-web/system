@@ -136,7 +136,7 @@ dialog::backdrop{background:rgba(4,39,39,.58);backdrop-filter:blur(5px)}
  .identity img{width:54px;height:54px}
  .welcome{margin-bottom:18px}
  .welcome h2{font-size:1.55rem}
- .topbar{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:10px 12px 60px}
+ .topbar{grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;padding:10px 12px 60px}
  .topbar h2{font-size:1rem}
  .topbar p{display:none}
  .topbar .v7-header-search{position:absolute;bottom:9px;right:12px;left:12px;width:auto}
