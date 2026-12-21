@@ -1264,7 +1264,7 @@ async function openHomeworkModal(){
 async function renderStudentHomework(){
   const {tasks,subs}=await cachedPage("homework:student",20000,async()=>{
     const [{data:tasks,error},{data:subs,error:subsError}]=await Promise.all([
-      state.sb.from("assignments").select("id,class_id,subject_id,group_id,title,description,due_at,created_at").order("due_at",{ascending:true}),
+      state.sb.from("assignments").select("id,class_id,subject_id,group_id,title,description,due_at,allowed_file_types,created_at").order("due_at",{ascending:true}),
       state.sb.from("assignment_submissions").select("id,assignment_id,student_id,file_path,original_name,status,score,feedback,attempt,submitted_at").eq("student_id",state.profile.id)
     ]);
     if(error)throw error;
