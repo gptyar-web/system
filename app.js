@@ -651,95 +651,78 @@ async function renderAssignments(){
   await refreshRefs();
   const teachers=state.profiles.filter(p=>p.role==="teacher"),students=window.SchoolV7.sortStudents(state.profiles.filter(p=>p.role==="student"));
   const ar=state.assignments.map(a=>`<tr><td>${esc(userName(a.teacher_id))}</td><td>${esc(className(a.class_id))}</td><td>${esc(subjectName(a.subject_id))}</td><td><button class="btn btn-ghost danger del-asg" data-id="${a.id}">حذف</button></td></tr>`);
-  const class292=state.classes.find(x=>x.title==="292");
-  const grade292=class292?state.grades.find(g=>g.id===class292.grade_id):null;
-  const subjects292=class292?state.subjects.filter(x=>x.grade_id===class292.grade_id).sort((a,b)=>a.title.localeCompare(b.title,"fa")):[];
-  const existing292=class292?state.assignments.filter(a=>a.class_id===class292.id):[];
   const teacherOptions=teachers.filter(t=>t.active!==false).sort((a,b)=>a.full_name.localeCompare(b.full_name,"fa"));
-  const quickAssignHtml=class292?'<div class="card wide" style="border:2px solid var(--brand)"><div class="panel-head"><div><h3>تخصیص سریع دبیران به کلاس ۲۹۲</h3><p class="muted">پایه '+esc(grade292?.title||"نهم")+' · '+subjects292.length+' درس · فقط دبیران، بدون تغییر دانش‌آموزان</p></div><span class="badge">'+existing292.length+' تخصیص فعلی</span></div><p class="muted">برای هر درس دبیر مربوط را انتخاب کنید. درس‌های نامشخص را خالی بگذارید.</p><div class="table-wrap"><table><thead><tr><th>ردیف</th><th>درس</th><th>دبیر</th><th>وضعیت فعلی</th></tr></thead><tbody>'+subjects292.map((sub,i)=>{const old=existing292.find(a=>a.subject_id===sub.id);return '<tr><td>'+(i+1)+'</td><td><strong>'+esc(sub.title)+'</strong></td><td><div class="quick292-picker" style="position:relative;min-width:230px"><input type="search" class="quick292-picker-input" data-subject="'+sub.id+'" value="'+esc(old?userName(old.teacher_id):"") + '" placeholder="جستجو و انتخاب دبیر…" autocomplete="off" style="width:100%"><div class="quick292-picker-results" data-subject="'+sub.id+'" hidden style="position:absolute;z-index:9999;top:calc(100% + 5px);right:0;left:0;max-height:190px;overflow-y:auto;overflow-x:hidden;background:#ffffff;color:#123b35;opacity:1;border:1px solid #b7d8d0;border-radius:10px;box-shadow:0 10px 28px rgba(0,40,35,.18);isolation:isolate"></div><select class="quick292-teacher" data-subject="'+sub.id+'" hidden><option value="">— انتخاب دبیر —</option>'+teacherOptions.map(t=>'<option value="'+t.id+'" '+(old?.teacher_id===t.id?'selected':'')+'>'+esc(t.full_name)+'</option>').join("")+'</select></div></td><td>'+(old?esc(userName(old.teacher_id)):'<span class="muted">تخصیص‌نیافته</span>')+'</td></tr>'}).join("")+'</tbody></table></div><div class="panel-head" style="margin-top:16px"><span id="quick292Count" class="muted">۰ درس انتخاب شده</span><button class="btn btn-primary" id="saveQuick292">ذخیره تخصیص‌های کلاس ۲۹۲</button></div></div>':'<div class="card"><p>کلاس ۲۹۲ پیدا نشد.</p></div>';
-  const memberships=[...state.classStudents].sort((a,b)=>{const classOrder=className(a.class_id).localeCompare(className(b.class_id),"fa");if(classOrder)return classOrder;const pa=byId(state.profiles,a.student_id)||{},pb=byId(state.profiles,b.student_id)||{};return window.SchoolV7.sortStudents([pa,pb])[0]===pa?-1:1;});
-  const csr=memberships.map(x=>`<tr><td>${esc(userName(x.student_id))}</td><td>${esc(className(x.class_id))}</td><td><button class="btn btn-ghost danger del-cs" data-c="${x.class_id}" data-s="${x.student_id}">حذف</button></td></tr>`);
+  const initialQuickClass=state.classes.find(x=>x.title==="292")||state.classes[0];
+  let quickClassId=initialQuickClass?.id||"";
+  const quickSubjects=(classId)=>{const c=state.classes.find(x=>x.id===classId);return c?state.subjects.filter(x=>x.grade_id===c.grade_id).sort((a,b)=>a.title.localeCompare(b.title,"fa")):[];};
+  const quickExisting=(classId)=>state.assignments.filter(a=>a.class_id===classId);
+  const quickRows=(classId)=>{const subs=quickSubjects(classId),existing=quickExisting(classId);return subs.map((sub,i)=>{const old=existing.find(a=>a.subject_id===sub.id);return '<tr><td>'+(i+1)+'</td><td><strong>'+esc(sub.title)+'</strong></td><td><div class="quick292-picker" style="position:relative;min-width:230px"><input type="search" class="quick292-picker-input" data-subject="'+sub.id+'" value="'+esc(old?userName(old.teacher_id):"")+'" placeholder="جستجو و انتخاب دبیر…" autocomplete="off" style="width:100%"><div class="quick292-picker-results" data-subject="'+sub.id+'" hidden style="position:absolute;z-index:9999;top:calc(100% + 5px);right:0;left:0;max-height:190px;overflow-y:auto;overflow-x:hidden;background:#fff;color:#123b35;opacity:1;border:1px solid #b7d8d0;border-radius:10px;box-shadow:0 10px 28px rgba(0,40,35,.18);isolation:isolate"></div><select class="quick292-teacher" data-subject="'+sub.id+'" hidden><option value="">— انتخاب دبیر —</option>'+teacherOptions.map(t=>'<option value="'+t.id+'" '+(old?.teacher_id===t.id?'selected':'')+'>'+esc(t.full_name)+'</option>').join("")+'</select></div></td><td class="quick292-status">'+(old?esc(userName(old.teacher_id)):'<span class="muted">تخصیص‌نیافته</span>')+'</td></tr>';}).join("");};
+  const quickAssignHtml='<div class="card wide" style="border:2px solid var(--brand)"><div class="panel-head"><div><h3>تخصیص سریع دبیران به کلاس</h3><p class="muted">کلاس را انتخاب کنید؛ سپس برای هر درس دبیر مربوط را جستجو و انتخاب کنید.</p></div><span class="badge" id="quickClassAssigned">'+quickExisting(quickClassId).length+' تخصیص فعلی</span></div><label style="display:block;max-width:420px;margin:12px 0"><span style="display:block;margin-bottom:6px;font-weight:600">انتخاب کلاس</span><select id="quickClassSelect" style="width:100%">'+state.classes.slice().sort((a,b)=>className(a.id).localeCompare(className(b.id),"fa")).map(c=>'<option value="'+c.id+'" '+(c.id===quickClassId?'selected':'')+'>'+esc(className(c.id))+'</option>').join("")+'</select></label><div class="table-wrap"><table><thead><tr><th>ردیف</th><th>درس</th><th>جستجو و انتخاب دبیر</th><th>وضعیت فعلی</th></tr></thead><tbody id="quickClassSubjects">'+quickRows(quickClassId)+'</tbody></table></div><div class="panel-head" style="margin-top:16px"><span id="quick292Count" class="muted">۰ درس انتخاب شده</span><button class="btn btn-primary" id="saveQuick292">ذخیره تخصیص‌های کلاس</button></div></div>';
   const rr=state.representatives.map(x=>`<tr><td>${esc(className(x.class_id))}</td><td>${esc(userName(x.student_id))}</td><td><button class="btn btn-ghost danger del-rep" data-c="${x.class_id}">حذف</button></td></tr>`);
   $("#content").innerHTML=`<div class="grid-2">${quickAssignHtml}
   <div class="card"><div class="panel-head"><h3>معلم ↔ کلاس ↔ درس</h3><button class="btn btn-primary" id="addAsg">+ تخصیص</button></div>${table(["معلم","کلاس","درس",""],ar)}</div>
-  <div class="card"><div class="panel-head"><h3>دانش‌آموزان کلاس</h3><button class="btn btn-primary" id="addCs">+ عضویت</button></div>${table(["دانش‌آموز","کلاس",""],csr)}</div>
+  
   <div class="card"><div class="panel-head"><h3>نماینده کلاس</h3><button class="btn btn-primary" id="addRep">+ نماینده</button></div>${table(["کلاس","نماینده",""],rr)}</div></div>`;
-  const quickInputs=[...document.querySelectorAll(".quick292-teacher")];
-  const updateQuickCount=()=>{const n=quickInputs.filter(x=>x.value).length;const counter=$("#quick292Count");if(counter)counter.textContent=toFaDigits(n)+" درس انتخاب شده";};
-  quickInputs.forEach(x=>x.addEventListener("change",updateQuickCount));updateQuickCount();
   const allTeacherOptions=teacherOptions.map(t=>({id:t.id,name:t.full_name}));
-  const pickerInputs=[...document.querySelectorAll(".quick292-picker-input")];
-  const renderPickerResults=(input)=>{
-    const subject=input.dataset.subject,box=document.querySelector('.quick292-picker-results[data-subject="'+subject+'"]');
-    if(!box)return;
-    const q=input.value.trim().toLocaleLowerCase("fa");
-    const matches=allTeacherOptions.filter(t=>!q||String(t.name||"").toLocaleLowerCase("fa").includes(q));
-    box.innerHTML=matches.length?matches.map(t=>'<div role="option" tabindex="0" class="quick292-picker-option" data-subject="'+subject+'" data-teacher="'+t.id+'" style="display:flex;align-items:center;width:100%;min-height:42px;box-sizing:border-box;padding:9px 13px;text-align:right;white-space:normal;line-height:1.7;font-size:14px;font-weight:500;border-bottom:1px solid #e4efeb;background:#fff;color:#123b35;cursor:pointer;direction:rtl">'+esc(t.name)+'</div>').join(""):'<div style="padding:12px;background:#fff;color:#526b65;line-height:1.7">دبیری با این نام پیدا نشد.</div>';
-    box.hidden=false;
-  };
-  pickerInputs.forEach(input=>{
-    input.addEventListener("focus",()=>{const picker=input.closest(".quick292-picker"),cell=input.closest("td");if(picker)picker.style.zIndex="100";if(cell){cell.style.position="relative";cell.style.zIndex="100";}renderPickerResults(input);});
-    input.addEventListener("input",()=>renderPickerResults(input));
-    input.addEventListener("keydown",event=>{
-      if(event.key==="Escape"){const box=document.querySelector('.quick292-picker-results[data-subject="'+input.dataset.subject+'"]');if(box)box.hidden=true;}
+  let quickInputs=[];
+  const updateQuickCount=()=>{const n=quickInputs.filter(x=>x.value).length;const counter=$("#quick292Count");if(counter)counter.textContent=toFaDigits(n)+" درس انتخاب شده";};
+  const bindQuickPickers=()=>{
+    quickInputs=[...document.querySelectorAll(".quick292-teacher")];
+    const pickerInputs=[...document.querySelectorAll(".quick292-picker-input")];
+    const renderPickerResults=input=>{
+      const subject=input.dataset.subject,box=document.querySelector('.quick292-picker-results[data-subject="'+subject+'"]');if(!box)return;
+      const q=input.value.trim().toLocaleLowerCase("fa");
+      const matches=allTeacherOptions.filter(t=>!q||String(t.name||"").toLocaleLowerCase("fa").includes(q));
+      box.innerHTML=matches.length?matches.map(t=>'<div role="option" tabindex="0" class="quick292-picker-option" data-subject="'+subject+'" data-teacher="'+t.id+'" style="display:flex;align-items:center;min-height:42px;padding:9px 13px;border-bottom:1px solid #e4efeb;background:#fff;color:#123b35;cursor:pointer;direction:rtl">'+esc(t.name)+'</div>').join(""):'<div style="padding:12px;background:#fff;color:#526b65">دبیری با این نام پیدا نشد.</div>';
+      box.hidden=false;
+    };
+    pickerInputs.forEach(input=>{
+      input.addEventListener("focus",()=>{const p=input.closest(".quick292-picker"),td=input.closest("td");if(p)p.style.zIndex="100";if(td){td.style.position="relative";td.style.zIndex="100";}renderPickerResults(input);});
+      input.addEventListener("input",()=>renderPickerResults(input));
+      input.addEventListener("keydown",e=>{if(e.key==="Escape"){const box=document.querySelector('.quick292-picker-results[data-subject="'+input.dataset.subject+'"]');if(box)box.hidden=true;}});
     });
+    updateQuickCount();
+  };
+  bindQuickPickers();
+  const classSelect=$("#quickClassSelect");
+  if(classSelect)classSelect.addEventListener("change",()=>{
+    quickClassId=classSelect.value;
+    $("#quickClassSubjects").innerHTML=quickRows(quickClassId);
+    $("#quickClassAssigned").textContent=quickExisting(quickClassId).length+" تخصیص فعلی";
+    $("#saveQuick292").textContent="ذخیره تخصیص‌های کلاس";
+    bindQuickPickers();
   });
-  document.querySelectorAll(".quick292-picker-option").forEach(()=>{});
   $("#content").addEventListener("click",event=>{
     const option=event.target.closest(".quick292-picker-option");
     if(option){
       const subject=option.dataset.subject,teacher=option.dataset.teacher;
-      const input=pickerInputs.find(x=>x.dataset.subject===subject);
-      const select=quickInputs.find(x=>x.dataset.subject===subject);
-      const box=document.querySelector('.quick292-picker-results[data-subject="'+subject+'"]');
+      const input=[...document.querySelectorAll(".quick292-picker-input")].find(x=>x.dataset.subject===subject);
+      const select=quickInputs.find(x=>x.dataset.subject===subject),box=document.querySelector('.quick292-picker-results[data-subject="'+subject+'"]');
       const person=allTeacherOptions.find(x=>x.id===teacher);
       if(input&&select&&person){input.value=person.name;select.value=teacher;updateQuickCount();}
-      if(box)box.hidden=true;
-      return;
+      if(box)box.hidden=true;return;
     }
-    if(!event.target.closest(".quick292-picker")){document.querySelectorAll(".quick292-picker-results").forEach(box=>box.hidden=true);document.querySelectorAll(".quick292-picker").forEach(p=>p.style.zIndex="");document.querySelectorAll(".quick292-picker td").forEach(td=>td.style.zIndex="");}
+    if(!event.target.closest(".quick292-picker"))document.querySelectorAll(".quick292-picker-results").forEach(box=>box.hidden=true);
   });
-
-
   const quickSave=$("#saveQuick292");
   if(quickSave)quickSave.onclick=async()=>{
     const chosen=quickInputs.filter(x=>x.value);
     if(!chosen.length)return toast("ابتدا حداقل یک دبیر برای یک درس انتخاب کنید.",true);
-    if(!confirm(toFaDigits(chosen.length)+" تخصیص برای کلاس ۲۹۲ ذخیره شود؟"))return;
+    if(!confirm(toFaDigits(chosen.length)+" تخصیص برای کلاس "+className(quickClassId)+" ذخیره شود؟"))return;
     quickSave.disabled=true;quickSave.textContent="در حال ذخیره…";
     try{
+      const current=quickExisting(quickClassId);
       for(const input of chosen){
-        const subjectId=input.dataset.subject,teacherId=input.value;
-        const old=existing292.find(a=>a.subject_id===subjectId);
-        const q=old?state.sb.from("teacher_assignments").update({teacher_id:teacherId}).eq("id",old.id):state.sb.from("teacher_assignments").insert({teacher_id:teacherId,class_id:class292.id,subject_id:subjectId});
+        const subjectId=input.dataset.subject,teacherId=input.value,old=current.find(a=>a.subject_id===subjectId);
+        const q=old?state.sb.from("teacher_assignments").update({teacher_id:teacherId}).eq("id",old.id):state.sb.from("teacher_assignments").insert({teacher_id:teacherId,class_id:quickClassId,subject_id:subjectId});
         const {error}=await q;if(error)throw error;
       }
-      toast(toFaDigits(chosen.length)+" تخصیص کلاس ۲۹۲ ذخیره شد.");
+      toast(toFaDigits(chosen.length)+" تخصیص برای "+className(quickClassId)+" ذخیره شد.");
       await refreshRefs(true);renderAssignments();
     }catch(error){toast(errText(error),true);}
-    finally{quickSave.disabled=false;quickSave.textContent="ذخیره تخصیص‌های کلاس ۲۹۲";}
+    finally{quickSave.disabled=false;quickSave.textContent="ذخیره تخصیص‌های کلاس";}
   };
   $("#addAsg").onclick=()=>modal("تخصیص معلم",`<div class="form-grid"><label><span>معلم</span><select id="aTeacher">${teachers.map(x=>`<option value="${x.id}">${esc(x.full_name)}</option>`).join("")}</select></label><label><span>کلاس</span><select id="aClass">${state.classes.map(x=>`<option value="${x.id}">${esc(className(x.id))}</option>`).join("")}</select></label><label><span>درس</span><select id="aSubject">${state.subjects.map(x=>`<option value="${x.id}">${esc(x.title)}</option>`).join("")}</select></label></div>`,async()=>{const {error}=await state.sb.from("teacher_assignments").insert({teacher_id:$("#aTeacher").value,class_id:$("#aClass").value,subject_id:$("#aSubject").value});if(error)throw error;await refreshRefs(true);renderAssignments();});
-  $("#addCs").onclick=()=>modal("افزودن گروهی دانش‌آموزان به کلاس",`
-    <div class="form-grid">
-      <label class="wide"><span>کلاس مقصد</span><select id="csClass">${state.classes.map(x=>`<option value="${x.id}">${esc(className(x.id))}</option>`).join("")}</select></label>
-      <div class="wide">
-        <div class="selection-head"><strong>انتخاب دانش‌آموزان</strong><button type="button" class="btn btn-ghost btn-sm" id="selectAllStudents">انتخاب همه</button></div>
-        <div class="check-grid" id="studentChecks">
-          ${students.map(x=>`<label class="check-card"><input type="checkbox" value="${x.id}"><span><b>${esc(x.full_name)}</b><small>${esc(x.national_id)}</small></span></label>`).join("")}
-        </div>
-      </div>
-    </div>`,async()=>{
-      const selected=[...document.querySelectorAll("#studentChecks input:checked")].map(x=>x.value);
-      if(!selected.length)throw new Error("حداقل یک دانش‌آموز را انتخاب کنید.");
-      const classId=$("#csClass").value;
-      const rows=selected.map(student_id=>({class_id:classId,student_id}));
-      const {error}=await state.sb.from("class_students").upsert(rows,{onConflict:"class_id,student_id",ignoreDuplicates:true});
-      if(error)throw error;
-      toast(`${selected.length} دانش‌آموز به کلاس اضافه شد.`);
-      await refreshRefs(true);renderAssignments();
-    });
-    setTimeout(()=>{const b=$("#selectAllStudents");if(b)b.onclick=()=>document.querySelectorAll("#studentChecks input").forEach(x=>x.checked=true)},0);
   $("#addRep").onclick=()=>{
     modal("ثبت نماینده کلاس",`<div class="form-grid"><label><span>کلاس</span><select id="rClass">${state.classes.map(x=>`<option value="${x.id}">${esc(className(x.id))}</option>`).join("")}</select></label><label><span>دانش‌آموز عضو کلاس</span><select id="rStudent" required></select></label></div>`,async()=>{
       const classId=$("#rClass").value,studentId=$("#rStudent").value;
