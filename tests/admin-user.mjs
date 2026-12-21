@@ -105,6 +105,12 @@ await test('Public-schema deactivation failure never falls back to deleting Auth
   assert.equal(result.mutations.length,1);
   assert.equal(result.mutations[0].kind,'rpc');
 });
+await test('Public-schema reactivation changes only the school profile',async()=>{
+  const result=await invoke({action:'set_active',user_id:member,active:true});
+  assert.deepEqual(result.result,{ok:true,active:true});
+  assert.deepEqual(result.mutations,[{kind:'rpc',name:'apply_profile_patch',args:{p_user:member,p_actor:actor,p_patch:{active:true}}}]);
+});
+await test('Public-schema access activation rejects non-boolean input',()=>rejected({action:'set_active',user_id:member,active:'true'}));
 await test('Legitimate member password reset is optional and never activates the forced-change gate',async()=>{
   const result=await invoke(update(member,'NewPassword123!'),{schema:'school'});
   assert.deepEqual(result.result,{ok:true});
