@@ -537,7 +537,7 @@ Deno.serve(async (req) => {
         throw new Error("PROFILE_DELETE_FAILED");
       }
 
-      return json({ ok: true, active });
+      return action === "set_active" ? json({ ok: true, active }) : json({ ok: true });
     }
 
     throw new Error("UNKNOWN_ACTION");
