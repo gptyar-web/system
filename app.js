@@ -595,7 +595,7 @@ async function renderUsers(){
   <button class="btn btn-primary" id="addUser">+ کاربر جدید</button></div><br>
   ${table(["نام","کد ملی","نقش","وضعیت","عملیات"],users.map(u=>`<tr><td>${esc(u.full_name)}</td><td>${esc(u.national_id)}</td><td>${roleBadge(u.role)}</td>
   <td>${u.active?'<span class="badge">فعال</span>':'<span class="badge danger">غیرفعال</span>'}</td>
-  <td><div class="actions"><button class="btn btn-ghost edit-user" data-id="${u.id}">ویرایش</button><button class="btn btn-ghost danger del-user" data-id="${u.id}">"قطع دسترسی"</button></div></td></tr>`))}</div>`;
+  <td><div class="actions"><button class="btn btn-ghost edit-user" data-id="${u.id}">ویرایش</button><button class="btn btn-ghost danger del-user" data-id="${u.id}">${u.active?"قطع دسترسی":"فعال‌سازی"}</button></div></td></tr>`))}</div>`;
   $("#addUser").onclick=()=>userModal();
   document.querySelectorAll(".edit-user").forEach(b=>b.onclick=()=>userModal(byId(users,b.dataset.id)));
   document.querySelectorAll(".del-user").forEach(b=>b.onclick=()=>b.dataset.active==="true"?deleteUser(b.dataset.id):setUserAccess(b.dataset.id,true));
