@@ -588,14 +588,14 @@ async function renderDashboard(){
 }
 
 async function renderUsers(){
-  setPage("مدیریت کاربران",cfg.SUPABASE_DB_SCHEMA&&cfg.SUPABASE_DB_SCHEMA!=="public"?"افزودن، ویرایش، قطع دسترسی و تغییر رمز معلمان و دانش‌آموزان":"افزودن، ویرایش، حذف و تغییر رمز معلمان و دانش‌آموزان");
+  setPage("مدیریت کاربران","افزودن، ویرایش، غیرفعال‌سازی دسترسی مدرسه و تغییر رمز کاربران");
   await refreshRefs();
   const users=window.SchoolV7.sortStudents(state.profiles.filter(x=>x.role!=="manager"));
   $("#content").innerHTML=`<div class="card"><div class="panel-head"><div><h3>کاربران</h3><p class="muted">نام کاربری و رمز اولیه دانش‌آموز: کد ملی؛ دبیر: کد معلم. تغییر رمز اجباری نیست.</p></div>
   <button class="btn btn-primary" id="addUser">+ کاربر جدید</button></div><br>
   ${table(["نام","کد ملی","نقش","وضعیت","عملیات"],users.map(u=>`<tr><td>${esc(u.full_name)}</td><td>${esc(u.national_id)}</td><td>${roleBadge(u.role)}</td>
   <td>${u.active?'<span class="badge">فعال</span>':'<span class="badge danger">غیرفعال</span>'}</td>
-  <td><div class="actions"><button class="btn btn-ghost edit-user" data-id="${u.id}">ویرایش</button><button class="btn btn-ghost danger del-user" data-id="${u.id}">${cfg.SUPABASE_DB_SCHEMA&&cfg.SUPABASE_DB_SCHEMA!=="public"?"قطع دسترسی":"حذف"}</button></div></td></tr>`))}</div>`;
+  <td><div class="actions"><button class="btn btn-ghost edit-user" data-id="${u.id}">ویرایش</button><button class="btn btn-ghost danger del-user" data-id="${u.id}">"قطع دسترسی"</button></div></td></tr>`))}</div>`;
   $("#addUser").onclick=()=>userModal();
   document.querySelectorAll(".edit-user").forEach(b=>b.onclick=()=>userModal(byId(users,b.dataset.id)));
   document.querySelectorAll(".del-user").forEach(b=>b.onclick=()=>deleteUser(b.dataset.id));
@@ -615,11 +615,10 @@ function userModal(u=null){
   $("#fRole").onchange=()=>{$("#fNidLabel").textContent=$("#fRole").value==="teacher"?"کد معلم (نام کاربری)":"کد ملی (نام کاربری)";};
 }
 async function deleteUser(id){
-  const schoolAccess=cfg.SUPABASE_DB_SCHEMA&&cfg.SUPABASE_DB_SCHEMA!=="public";
-  if(!confirm(schoolAccess?"دسترسی این کاربر به سامانه قطع شود؟ تاریخچه و حساب او در برنامه‌های دیگر حفظ می‌شود.":"این کاربر و داده‌های وابسته حذف شود؟"))return;
+  if(!confirm("دسترسی این کاربر به سامانه مدرسه قطع شود؟ حساب اصلی و اطلاعات او در سرویس‌های دیگر حفظ می‌شوند."))return;
   try{
     await invokeFunction("admin-user",{action:"delete",user_id:id});
-    toast(schoolAccess?"دسترسی کاربر قطع شد.":"کاربر حذف شد.");await refreshRefs(true);renderUsers();
+    toast("دسترسی کاربر به سامانه مدرسه قطع شد؛ حساب اصلی حذف نشد.");await refreshRefs(true);renderUsers();
   }catch(e){toast(errText(e),true);}
 }
 
