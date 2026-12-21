@@ -665,7 +665,7 @@ async function renderAssignments(){
   <div class="card"><div class="panel-head"><h3>دانش‌آموزان کلاس</h3><button class="btn btn-primary" id="addCs">+ عضویت</button></div>${table(["دانش‌آموز","کلاس",""],csr)}</div>
   <div class="card"><div class="panel-head"><h3>نماینده کلاس</h3><button class="btn btn-primary" id="addRep">+ نماینده</button></div>${table(["کلاس","نماینده",""],rr)}</div></div>`;
   const quickInputs=[...document.querySelectorAll(".quick292-teacher")];
-  const updateQuickCount=()=>{const n=quickInputs.filter(x=>x.value).length;$("#quick292Count").textContent=toFaDigits(n)+" درس انتخاب شده";};
+  const updateQuickCount=()=>{const n=quickInputs.filter(x=>x.value).length;const counter=$("#quick292Count");if(counter)counter.textContent=toFaDigits(n)+" درس انتخاب شده";};
   quickInputs.forEach(x=>x.addEventListener("change",updateQuickCount));updateQuickCount();
   document.querySelectorAll(".quick292-search").forEach(search=>{
     search.addEventListener("input",()=>{
