@@ -598,7 +598,8 @@ async function renderUsers(){
   <td><div class="actions"><button class="btn btn-ghost edit-user" data-id="${u.id}">ویرایش</button><button class="btn btn-ghost danger del-user" data-id="${u.id}">"قطع دسترسی"</button></div></td></tr>`))}</div>`;
   $("#addUser").onclick=()=>userModal();
   document.querySelectorAll(".edit-user").forEach(b=>b.onclick=()=>userModal(byId(users,b.dataset.id)));
-  document.querySelectorAll(".del-user").forEach(b=>b.onclick=()=>deleteUser(b.dataset.id));
+  document.querySelectorAll(".del-user").forEach(b=>b.onclick=()=>b.dataset.active==="true"?deleteUser(b.dataset.id):setUserAccess(b.dataset.id,true));
+  document.querySelectorAll(".del-user").forEach(b=>b.dataset.active=String(byId(users,b.dataset.id)?.active!==false));
 }
 function userModal(u=null){
   modal(u?"ویرایش کاربر":"کاربر جدید",`<div class="form-grid">
@@ -619,6 +620,13 @@ async function deleteUser(id){
   try{
     await invokeFunction("admin-user",{action:"delete",user_id:id});
     toast("دسترسی کاربر به سامانه مدرسه قطع شد؛ حساب اصلی حذف نشد.");await refreshRefs(true);renderUsers();
+  }catch(e){toast(errText(e),true);}
+}
+async function setUserAccess(id,active){
+  if(!confirm("دسترسی این کاربر به سامانه مدرسه فعال شود؟"))return;
+  try{
+    await invokeFunction("admin-user",{action:"set_active",user_id:id,active});
+    toast("دسترسی کاربر به سامانه مدرسه فعال شد.");await refreshRefs(true);renderUsers();
   }catch(e){toast(errText(e),true);}
 }
 
