@@ -650,13 +650,40 @@ async function renderAssignments(){
   await refreshRefs();
   const teachers=state.profiles.filter(p=>p.role==="teacher"),students=window.SchoolV7.sortStudents(state.profiles.filter(p=>p.role==="student"));
   const ar=state.assignments.map(a=>`<tr><td>${esc(userName(a.teacher_id))}</td><td>${esc(className(a.class_id))}</td><td>${esc(subjectName(a.subject_id))}</td><td><button class="btn btn-ghost danger del-asg" data-id="${a.id}">حذف</button></td></tr>`);
+  const class292=state.classes.find(x=>x.title==="292");
+  const grade292=class292?state.grades.find(g=>g.id===class292.grade_id):null;
+  const subjects292=class292?state.subjects.filter(x=>x.grade_id===class292.grade_id).sort((a,b)=>a.title.localeCompare(b.title,"fa")):[];
+  const existing292=class292?state.assignments.filter(a=>a.class_id===class292.id):[];
+  const teacherOptions=teachers.filter(t=>t.active!==false).sort((a,b)=>a.full_name.localeCompare(b.full_name,"fa"));
+  const quickAssignHtml=class292?'<div class="card wide" style="border:2px solid var(--brand)"><div class="panel-head"><div><h3>تخصیص سریع دبیران به کلاس ۲۹۲</h3><p class="muted">پایه '+esc(grade292?.title||"نهم")+' · '+subjects292.length+' درس · فقط دبیران، بدون تغییر دانش‌آموزان</p></div><span class="badge">'+existing292.length+' تخصیص فعلی</span></div><p class="muted">برای هر درس دبیر مربوط را انتخاب کنید. درس‌های نامشخص را خالی بگذارید.</p><div class="table-wrap"><table><thead><tr><th>ردیف</th><th>درس</th><th>دبیر</th><th>وضعیت فعلی</th></tr></thead><tbody>'+subjects292.map((sub,i)=>{const old=existing292.find(a=>a.subject_id===sub.id);return '<tr><td>'+(i+1)+'</td><td><strong>'+esc(sub.title)+'</strong></td><td><select class="quick292-teacher" data-subject="'+sub.id+'" style="min-width:220px"><option value="">— انتخاب دبیر —</option>'+teacherOptions.map(t=>'<option value="'+t.id+'" '+(old?.teacher_id===t.id?'selected':'')+'>'+esc(t.full_name)+'</option>').join("")+'</select></td><td>'+(old?esc(userName(old.teacher_id)):'<span class="muted">تخصیص‌نیافته</span>')+'</td></tr>'}).join("")+'</tbody></table></div><div class="panel-head" style="margin-top:16px"><span id="quick292Count" class="muted">۰ درس انتخاب شده</span><button class="btn btn-primary" id="saveQuick292">ذخیره تخصیص‌های کلاس ۲۹۲</button></div></div>':'<div class="card"><p>کلاس ۲۹۲ پیدا نشد.</p></div>';
   const memberships=[...state.classStudents].sort((a,b)=>{const classOrder=className(a.class_id).localeCompare(className(b.class_id),"fa");if(classOrder)return classOrder;const pa=byId(state.profiles,a.student_id)||{},pb=byId(state.profiles,b.student_id)||{};return window.SchoolV7.sortStudents([pa,pb])[0]===pa?-1:1;});
   const csr=memberships.map(x=>`<tr><td>${esc(userName(x.student_id))}</td><td>${esc(className(x.class_id))}</td><td><button class="btn btn-ghost danger del-cs" data-c="${x.class_id}" data-s="${x.student_id}">حذف</button></td></tr>`);
   const rr=state.representatives.map(x=>`<tr><td>${esc(className(x.class_id))}</td><td>${esc(userName(x.student_id))}</td><td><button class="btn btn-ghost danger del-rep" data-c="${x.class_id}">حذف</button></td></tr>`);
-  $("#content").innerHTML=`<div class="grid-2">
+  $("#content").innerHTML=`<div class="grid-2">${quickAssignHtml}
   <div class="card"><div class="panel-head"><h3>معلم ↔ کلاس ↔ درس</h3><button class="btn btn-primary" id="addAsg">+ تخصیص</button></div>${table(["معلم","کلاس","درس",""],ar)}</div>
   <div class="card"><div class="panel-head"><h3>دانش‌آموزان کلاس</h3><button class="btn btn-primary" id="addCs">+ عضویت</button></div>${table(["دانش‌آموز","کلاس",""],csr)}</div>
   <div class="card"><div class="panel-head"><h3>نماینده کلاس</h3><button class="btn btn-primary" id="addRep">+ نماینده</button></div>${table(["کلاس","نماینده",""],rr)}</div></div>`;
+  const quickInputs=[...document.querySelectorAll(".quick292-teacher")];
+  const updateQuickCount=()=>{const n=quickInputs.filter(x=>x.value).length;$("#quick292Count").textContent=toFaDigits(n)+" درس انتخاب شده";};
+  quickInputs.forEach(x=>x.addEventListener("change",updateQuickCount));updateQuickCount();
+  const quickSave=$("#saveQuick292");
+  if(quickSave)quickSave.onclick=async()=>{
+    const chosen=quickInputs.filter(x=>x.value);
+    if(!chosen.length)return toast("ابتدا حداقل یک دبیر برای یک درس انتخاب کنید.",true);
+    if(!confirm(toFaDigits(chosen.length)+" تخصیص برای کلاس ۲۹۲ ذخیره شود؟"))return;
+    quickSave.disabled=true;quickSave.textContent="در حال ذخیره…";
+    try{
+      for(const input of chosen){
+        const subjectId=input.dataset.subject,teacherId=input.value;
+        const old=existing292.find(a=>a.subject_id===subjectId);
+        const q=old?state.sb.from("teacher_assignments").update({teacher_id:teacherId}).eq("id",old.id):state.sb.from("teacher_assignments").insert({teacher_id:teacherId,class_id:class292.id,subject_id:subjectId});
+        const {error}=await q;if(error)throw error;
+      }
+      toast(toFaDigits(chosen.length)+" تخصیص کلاس ۲۹۲ ذخیره شد.");
+      await refreshRefs(true);renderAssignments();
+    }catch(error){toast(errText(error),true);}
+    finally{quickSave.disabled=false;quickSave.textContent="ذخیره تخصیص‌های کلاس ۲۹۲";}
+  };
   $("#addAsg").onclick=()=>modal("تخصیص معلم",`<div class="form-grid"><label><span>معلم</span><select id="aTeacher">${teachers.map(x=>`<option value="${x.id}">${esc(x.full_name)}</option>`).join("")}</select></label><label><span>کلاس</span><select id="aClass">${state.classes.map(x=>`<option value="${x.id}">${esc(className(x.id))}</option>`).join("")}</select></label><label><span>درس</span><select id="aSubject">${state.subjects.map(x=>`<option value="${x.id}">${esc(x.title)}</option>`).join("")}</select></label></div>`,async()=>{const {error}=await state.sb.from("teacher_assignments").insert({teacher_id:$("#aTeacher").value,class_id:$("#aClass").value,subject_id:$("#aSubject").value});if(error)throw error;await refreshRefs(true);renderAssignments();});
   $("#addCs").onclick=()=>modal("افزودن گروهی دانش‌آموزان به کلاس",`
     <div class="form-grid">
