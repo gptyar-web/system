@@ -1,0 +1,182 @@
+/* System · visual refresh 2026 — layered on the stable component stylesheet */
+:root{
+ --bg:#f3f7f5;--bg-soft:#f8fbf9;--surface:#fff;--surface-soft:#f6faf8;--surface-tint:#e1f3ed;
+ --text:#163d3b;--text-2:#385b56;--muted:#718680;--line:#e1ebe6;--line-strong:#c5d8cf;
+ --brand:#08776e;--brand-2:#07554f;--brand-3:#159889;--brand-soft:#e5f5ef;
+ --accent:#d9a64e;--accent-soft:#fff5df;--danger:#c94c4c;--danger-soft:#fff0ee;
+ --success:#168466;--success-soft:#e9f8f0;--warning:#b7791f;--warning-soft:#fff7e6;
+ --info:#347b9b;--info-soft:#eaf5fa;--sidebar:276px;
+ --radius:20px;--radius-sm:15px;--radius-xs:11px;
+ --shadow-xs:0 2px 8px rgba(17,61,53,.035);--shadow-sm:0 8px 24px rgba(17,61,53,.07);
+ --shadow:0 18px 48px rgba(17,61,53,.11);--shadow-lg:0 28px 80px rgba(17,61,53,.16);
+}
+html{scroll-padding-top:100px}
+body{background:radial-gradient(ellipse at 92% 0%,rgba(13,137,123,.07),transparent 30rem),var(--bg);color:var(--text)}
+button,input,select,textarea{font-family:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #d5a24b;outline-offset:3px}
+.app-shell{grid-template-columns:var(--sidebar) minmax(0,1fr)}
+.sidebar{background:linear-gradient(165deg,#123f43 0%,#0b5551 56%,#073c43 100%);padding:22px 17px;border-left:1px solid rgba(255,255,255,.08);box-shadow:-16px 0 44px rgba(8,50,47,.09)}
+.sidebar-brand{min-height:78px;border-bottom-color:#ffffff18}
+.sidebar-brand img{border:1px solid #ffffff24;border-radius:15px;background:#ffffff0b}
+.sidebar-brand strong{font-size:.91rem;letter-spacing:-.02em}
+.sidebar-brand small{color:#b4d2c9;font-size:.7rem}
+.user-mini{margin:18px 0 16px;padding:13px;border:1px solid #ffffff18;background:linear-gradient(120deg,#ffffff13,#ffffff06);border-radius:16px}
+.avatar{background:linear-gradient(145deg,#ffe7b5,#e6bf78);color:#4d3a1c}
+.nav-section{padding:18px 13px 7px;color:#8dc9bb;font-weight:800;letter-spacing:.02em}
+.nav-btn{min-height:45px;padding:10px 13px;border-radius:13px;color:#e0efea;gap:12px;font-size:.82rem}
+.nav-btn svg{width:19px;height:19px;color:#a8d7ca}
+.nav-btn:hover{background:#ffffff13;color:#fff;transform:translateX(-2px)}
+.nav-btn.active{background:linear-gradient(105deg,#f9e6bf,#fff5df);color:#174a44;box-shadow:0 6px 16px #041e1d24}
+.nav-btn.active svg{color:#17665c}
+.sidebar-version{border-color:#ffffff20;background:#ffffff0b}
+.sidebar-version strong{background:#ffffff12;color:#f5d99e}
+.main{min-width:0;background:transparent}
+.topbar{min-height:82px;height:auto;padding:13px clamp(18px,3vw,42px);background:rgba(255,255,255,.88);border-bottom:1px solid var(--line);box-shadow:0 5px 22px rgba(17,61,53,.035);backdrop-filter:blur(18px)}
+.topbar h2{font-size:1.16rem;font-weight:850}
+.topbar p{font-size:.75rem;color:var(--muted)}
+.topbar-meta{gap:9px}
+#todayText{border:1px solid var(--line);border-radius:12px;background:#f8fbf9;color:var(--text-2);font-size:.72rem;padding:9px 12px}
+.icon-btn,.topbar-logout{border:1px solid var(--line);background:#fff;border-radius:13px;box-shadow:none}
+.icon-btn:hover,.topbar-logout:hover{border-color:#9fc8bb;box-shadow:var(--shadow-xs);transform:translateY(-1px)}
+.content{max-width:1640px;padding:clamp(18px,2.4vw,36px) clamp(16px,3vw,42px) 56px}
+.page-actions{margin-bottom:20px}
+.card,.panel{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow-xs);transition:box-shadow .2s,border-color .2s,transform .2s}
+.card{padding:22px}.panel{padding:26px}
+.card:hover{border-color:#c5ded3;box-shadow:var(--shadow-sm)}
+.card h3,.panel-head h2,.panel-head h3,.modal-head h3{color:#164d47;font-weight:850}
+.stats.v7-stats{gap:15px;margin-bottom:22px}
+.stat,.stats .stat{border:1px solid var(--line);border-radius:18px;background:linear-gradient(145deg,#fff,#f8fbf9);box-shadow:var(--shadow-xs)}
+.v7-stats .stat{min-height:108px;padding:17px}
+.stat b{color:var(--brand);font-size:1.72rem}
+.stat i{border-radius:14px;background:#e4f5ee;color:#08776e}
+.stat:nth-child(4n+2) i{background:#fff2d9;color:#9a6a22}
+.stat:nth-child(4n+3) i{background:#e8f3f8;color:#347b9b}
+.stat:nth-child(4n) i{background:#fcece8;color:#b85b45}
+.day-cover{border-radius:24px;padding:clamp(24px,3vw,38px);background:linear-gradient(105deg,#073f43 0%,#08766b 65%,#178d7d 100%);box-shadow:0 16px 38px rgba(7,84,76,.17)}
+.day-cover:before{width:55%;opacity:.44;background:linear-gradient(90deg,transparent 0%,#074b4b 95%),url("./assets/isfahan-campus.svg") center 48%/cover}
+.day-cover h2{font-size:clamp(1.35rem,2.3vw,2rem);line-height:1.6;max-width:65%}
+.day-cover p{color:#c7e9df}
+.day-cover button{background:#f4d49b;color:#19483f;border:0}
+.day-cover button:hover{background:#ffe5b5}
+.btn{border-radius:12px;font-weight:750;min-height:43px;letter-spacing:-.01em}
+.btn-primary{background:linear-gradient(135deg,#0d8c7d,#08665e);box-shadow:0 6px 16px rgba(8,119,108,.17)}
+.btn-primary:hover:not(:disabled){background:linear-gradient(135deg,#08786e,#064f4a);box-shadow:0 9px 22px rgba(8,119,108,.23)}
+.btn-ghost{border-color:var(--line-strong);color:#285d55;background:#fff}
+.btn-ghost:hover:not(:disabled){background:#eff8f3;border-color:#a9cdbf;color:#075b53}
+.btn-ghost.danger{color:var(--danger)!important}
+input,select,textarea{border:1px solid #d7e5de;border-radius:12px;background:#fbfdfc;color:var(--text);min-height:45px}
+input:hover,select:hover,textarea:hover{border-color:#b8d2c6}
+input:focus,select:focus,textarea:focus{border-color:#168e80;box-shadow:0 0 0 4px rgba(13,137,123,.1)}
+input::placeholder,textarea::placeholder{color:#9aaea6}
+label>span,.field-title{color:#345c54;font-weight:750}
+.table-wrap{border:1px solid var(--line);border-radius:16px;box-shadow:none}
+table{border-collapse:separate;border-spacing:0}
+th{background:#eff6f2;color:#315d54;border-bottom:1px solid #dce9e2}
+td{border-bottom-color:#edf2ee}
+tbody tr:nth-child(even) td{background:#fbfdfb}
+tbody tr:hover td{background:#eff8f3}
+.badge{border-color:#cce8dc;background:#e9f7f0;color:#176a55}
+.badge.warn{background:var(--warning-soft);color:#94651c;border-color:#f0dfb8}
+.badge.danger{background:var(--danger-soft);color:#a63d3d;border-color:#f0ceca}
+.badge.info{background:var(--info-soft);color:#2e6e8c;border-color:#cfe4ee}
+.alert{border-radius:14px}
+.alert-warning{background:#fff7e6;color:#815c1f;border-color:#f0dfb8}
+.empty{border:1px dashed #cbded3;border-radius:16px;background:#fafdfb;color:#72867e}
+.modal-card{border:1px solid #e0ebe5;border-radius:22px;box-shadow:0 28px 90px rgba(4,43,39,.25)}
+dialog::backdrop{background:rgba(4,39,39,.58);backdrop-filter:blur(5px)}
+.v7-search-results{border:1px solid var(--line);box-shadow:var(--shadow)}
+.v7-search-hit{border:1px solid transparent;background:#f7fbf8}
+.v7-search-hit:hover{border-color:#d5e8df;background:#edf7f1}
+.v7-calendar-day{border-color:var(--line);background:#fff}
+.v7-calendar-week{background:#eff6f2;color:#42675e}
+.v7-calendar-event,.v7-lesson{background:#e9f6ef;color:#185e50}
+.v7-exam-question,.v7-builder-field,.v7-form-field,.v7-order-row{border-color:var(--line);border-radius:15px}
+.v7-notification.unread{background:#eff8f3;border-inline-start-color:#0b8a7c}
+.login-shell{min-height:100svh;padding:clamp(16px,3vw,42px);gap:clamp(18px,3vw,44px);grid-template-columns:minmax(350px,.84fr) minmax(0,1.16fr);background:linear-gradient(145deg,#f8fbf8,#f1f7f3)}
+.login-panel{width:min(440px,88%);padding:clamp(20px,3vw,40px);background:rgba(255,255,255,.88);border:1px solid #e2ece6;border-radius:26px;box-shadow:0 18px 55px rgba(20,66,56,.08);backdrop-filter:blur(10px)}
+.identity{margin-bottom:clamp(26px,5vh,58px)}
+.identity img{border-radius:17px;box-shadow:0 8px 20px rgba(8,98,87,.16)}
+.identity h1{color:#114c45;font-size:1.08rem}
+.identity h1 span{color:#71847c}
+.welcome h2{font-size:clamp(1.7rem,2.2vw,2.15rem);color:#143f3a}
+.welcome p{font-size:.88rem;color:#71847c}
+.login-panel label{font-size:.83rem;color:#31584f}
+.entry input{border-color:#d6e5dd;background:#fff;min-height:53px}
+.login-panel .btn{border-radius:13px;min-height:53px}
+.city{min-height:460px;border-radius:28px;background:#d7e8df;box-shadow:0 24px 60px rgba(18,68,58,.12)}
+.city:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgba(6,54,51,.23),transparent 48%),linear-gradient(90deg,rgba(6,54,51,.14),transparent 40%);pointer-events:none}
+.city img{object-fit:cover;object-position:center;height:100%;width:100%}
+.password-shell{background:linear-gradient(120deg,rgba(5,54,54,.78),rgba(8,107,94,.66)),url("./assets/isfahan-campus.svg") center/cover}
+.password-card{border:1px solid #ffffff45;border-radius:24px;box-shadow:0 24px 70px rgba(0,25,25,.22)}
+.v7-brand-logo,.v7-report-logo,.report-emblem{border-radius:18%;background:none}
+@media(max-width:1180px){
+ :root{--sidebar:250px}
+ .topbar{padding-inline:22px}
+ .content{padding-inline:22px}
+ .stats.v7-stats{gap:11px}
+}
+@media(max-width:900px){
+ .app-shell{display:block}
+ .main{grid-column:auto}
+ .sidebar{position:fixed;inset:0 0 0 auto;width:min(310px,88vw);transform:translateX(105%);visibility:hidden;transition:transform .24s ease,visibility .24s;z-index:60}
+ .sidebar.open{transform:translateX(0);visibility:visible}
+ #shade:has(+.open){display:block;position:fixed;inset:0;background:rgba(4,35,34,.55);z-index:55;border:0;width:100%;height:100%;backdrop-filter:blur(2px)}
+ #closeNav{display:block;color:white;background:transparent;font-size:1.55rem;border:0;margin-inline-start:auto;width:38px;cursor:pointer}
+ #mobileMenuBtn{display:grid}
+ .topbar{grid-template-columns:auto minmax(0,1fr) auto;min-height:74px;padding:12px 16px}
+ .topbar-meta{gap:7px}
+ .topbar .v7-header-search{width:clamp(140px,24vw,240px)}
+ .content{padding:20px 16px 40px}
+}
+@media(max-width:720px){
+ .login-shell{padding:0;gap:0;grid-template-columns:1fr;grid-template-rows:clamp(155px,28svh,250px) auto}
+ .city{grid-row:1;min-height:0;border-radius:0 0 22px 22px}
+ .login-panel{width:min(100%,520px);margin:-18px auto 0;padding:24px clamp(22px,6vw,36px) 30px;border-radius:22px 22px 0 0}
+ .identity{margin-bottom:24px}
+ .identity img{width:54px;height:54px}
+ .welcome{margin-bottom:18px}
+ .welcome h2{font-size:1.55rem}
+ .topbar{grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:10px 12px 60px}
+ .topbar h2{font-size:1rem}
+ .topbar p{display:none}
+ .topbar .v7-header-search{position:absolute;bottom:9px;right:12px;left:12px;width:auto}
+ .topbar-meta{display:contents}
+ .topbar-meta #notificationButton{grid-column:3;grid-row:1}
+ .topbar-meta #logoutBtn{grid-column:4;grid-row:1}
+ #todayText{display:none}
+ .day-cover{padding:19px;border-radius:18px}
+ .day-cover:before{width:70%;opacity:.27}
+ .day-cover h2{max-width:90%;font-size:1.13rem}
+ .stats.v7-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .v7-stats .stat{min-height:90px;padding:12px;grid-template-columns:1fr auto}
+ .stat i{grid-row:2;grid-column:2;width:33px;height:33px}
+ .v7-stats .stat span{grid-column:1/-1;font-size:.76rem}
+ .stat b{font-size:1.42rem;margin:0}
+ .grid-2,.grid-3,.settings-grid,.homework-grid{grid-template-columns:minmax(0,1fr)}
+ .form-grid{grid-template-columns:minmax(0,1fr)}
+ .card,.panel{padding:17px;border-radius:17px}
+ .panel-head{align-items:flex-start;flex-wrap:wrap}
+ .table-wrap{max-width:100%}
+ .v7-dashboard-grid{grid-template-columns:minmax(0,1fr)}
+ .v7-calendar-days{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .v7-trend>div{grid-template-columns:72px minmax(0,1fr) 42px;gap:8px}
+ .modal-card{width:min(100%,560px);max-height:88svh;padding:20px}
+}
+@media(max-width:420px){
+ .content{padding-inline:12px}
+ .stats.v7-stats{gap:8px}
+ .v7-stats .stat{padding:10px}
+ .stat b{font-size:1.25rem}
+ .identity h1{font-size:.94rem}
+ .login-panel{padding-inline:20px}
+ .actions .btn{flex:1}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
+@media print{
+ body{background:#fff!important}
+ .sidebar,.topbar,#shade,.day-cover{display:none!important}
+ .main,.content{width:100%;max-width:none;padding:0;margin:0}
+ .card,.panel{box-shadow:none!important;border-color:#ddd!important}
+}
