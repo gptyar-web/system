@@ -17,7 +17,7 @@ export async function database() {
     create table auth.mfa_factors(id uuid primary key,user_id uuid not null references auth.users(id),status text not null,factor_type text not null);
     create table auth.sessions(id uuid primary key,user_id uuid not null references auth.users(id),aal text not null default 'aal1',factor_id uuid,not_after timestamptz);
     create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
-    create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner uuid);
+    create table storage.objects(id uuid primary key default gen_random_uuid(),bucket_id text,name text,owner uuid,metadata jsonb default '{}'::jsonb);
     create function storage.foldername(text) returns text[] language sql immutable as $$ select string_to_array($1,'/') $$;
     alter table storage.objects enable row level security;
     grant usage on schema public,auth,storage to authenticated,service_role;
