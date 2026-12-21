@@ -747,7 +747,7 @@ async function renderAssignments(){
   document.querySelectorAll(".del-rep").forEach(b=>b.onclick=async()=>{await state.sb.from("class_representatives").delete().eq("class_id",b.dataset.c);await refreshRefs(true);renderAssignments();});
 }
 
-async async function renderClassroomJournal(){
+async function renderClassroomJournal(){
   setPage("دفتر کلاسی","حضور و غیاب، نمرات، انضباط و دعوت اولیا");
   await refreshRefs();
   const isManager=state.profile.role==="manager";
