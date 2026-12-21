@@ -197,6 +197,33 @@ Deno.serve(async (req) => {
     const body = await req.json();
     const action = String(body.action || "");
 
+    if (action === "reset_school_credentials_batch") {
+      const offset=Math.max(0,Math.floor(Number(body.offset)||0));
+      const limit=Math.min(25,Math.max(1,Math.floor(Number(body.limit)||20)));
+      const {data:page,error:listError,count}=await admin.from("profiles").select("id,role,national_id,full_name",{count:"exact"}).in("role",["student","teacher"]).order("role").order("full_name").range(offset,offset+limit-1);
+      if(listError||!page)throw new Error("PROFILE_LIST_FAILED");
+      const ids=page.filter((p:any)=>p.role==="teacher").map((p:any)=>p.id);
+      const {data:rows,error:detailsError}=ids.length?await admin.from("teacher_details").select("teacher_id,details").in("teacher_id",ids):{data:[],error:null};
+      if(detailsError)throw new Error("TEACHER_DETAILS_LOOKUP_FAILED");
+      const lookup=new Map<string,any>((rows||[]).map((r:any)=>[r.teacher_id,r.details||{}]));
+      let updated=0,failed=0,skipped=0;
+      const errors:any[]=[],skippedRows:any[]=[];
+      for(const p of page){
+        const d=lookup.get(p.id)||{};
+        const raw=p.role==="teacher"?(d["کد معلم (نام کاربری)"]||""):(p.national_id||"");
+        const key=String(raw).replace(/[۰-۹]/g,x=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(x))).replace(/[٠-٩]/g,x=>String("٠١٢٣٤٥٦٧٨٩".indexOf(x))).trim();
+        if(key.length!==10||[...key].some(x=>x<"0"||x>"9")){skipped++;skippedRows.push({name:p.full_name,role:p.role,reason:p.role==="teacher"?"TEACHER_CODE_MISSING_OR_INVALID":"NATIONAL_ID_INVALID"});continue;}
+        try{
+          const result=await admin.auth.admin.updateUserById(p.id,{email:key+"@school.local",email_confirm:true,password:key});
+          if(result.error)throw result.error;
+          updated++;
+        }catch(error){failed++;errors.push({name:p.full_name,role:p.role,error:formatError(error).slice(0,140)});}
+      }
+      const {error:gateError}=await admin.from("profiles").update({must_change_password:false}).in("id",page.map((p:any)=>p.id));
+      if(gateError)throw new Error("PASSWORD_GATE_UPDATE_FAILED");
+      return json({ok:true,total:count||0,offset,processed:page.length,updated,failed,skipped,errors,skippedRows,done:offset+page.length>=(count||0)});
+    }
+
     if (action === "reset_all_school_passwords") {
       const {data: profiles, error: profileListError} = await admin.from("profiles")
         .select("id,role,national_id,full_name").in("role", ["student","teacher"]);
