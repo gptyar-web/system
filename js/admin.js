@@ -83,18 +83,47 @@ const updateGlobalScoreLock=async(field,input,statusId,label)=>{const value=inpu
 $('#continuousScoresOpen').onchange=()=>updateGlobalScoreLock('continuous_scores_open',$('#continuousScoresOpen'),'continuousLockStatus','نمره تکوینی').catch(error=>c.toast(c.errText(error),true));
 $('#finalScoresOpen').onchange=()=>updateGlobalScoreLock('final_scores_open',$('#finalScoresOpen'),'finalLockStatus','نمره پایانی').catch(error=>c.toast(c.errText(error),true));
 V.bind('#resetInitialPasswords',async btn=>{
-if(!confirm('رمز ورود تمام دانش‌آموزان و دبیران بازنشانی شود؟ رمز دانش‌آموز کد ملی و رمز دبیر کد معلم خواهد بود. حساب مدیر تغییر نمی‌کند.'))return;
-const status=$('#passwordResetStatus');btn.disabled=true;status.textContent='در حال به‌روزرسانی رمزها…';
+if(!confirm('نام کاربری و رمز عبور همه دانش‌آموزان و دبیران بر اساس کد ملی / کد معلم تنظیم شود؟ حساب مدیر تغییر نمی‌کند.'))return;
+btn.disabled=true;
+const fa=n=>new Intl.NumberFormat('fa-IR').format(n||0);
+const body='<div class="card"><h3>هماهنگ‌سازی نام کاربری و رمز عبور</h3><p id="credentialProgressText">در حال آماده‌سازی فهرست حساب‌ها…</p><div style="height:14px;background:var(--surface-soft);border-radius:20px;overflow:hidden"><div id="credentialProgressBar" style="height:100%;width:0%;background:var(--brand);transition:width .2s"></div></div><div class="grid-3" style="margin-top:16px"><div><b id="credentialDone">۰</b><small>ثبت‌شده</small></div><div><b id="credentialTotal">۰</b><small>تعداد کل</small></div><div><b id="credentialPercent">۰٪</b><small>درصد پیشرفت</small></div></div><p id="credentialResult" class="muted">لطفاً تا پایان عملیات، این پنجره را نبندید.</p></div>';
+c.modal('ثبت نام کاربری و رمز عبور',body,async()=>{},'بستن');
+const submit=$('#modalSubmit');submit.style.display='none';
+const close=$('#modal [data-close],#modal .modal-close');
+if(close)close.disabled=true;
+let offset=0,total=0,processed=0,updated=0,failed=0,skipped=0,errors=[],skippedRows=[];
 try{
-const result=await c.invokeFunction('admin-user',{action:'reset_all_school_passwords'});
-status.textContent=new Intl.NumberFormat('fa-IR').format(result.updated||0)+' حساب به‌روزرسانی شد؛ '+new Intl.NumberFormat('fa-IR').format(result.skipped?.length||0)+' مورد نیازمند بررسی است.';
-c.toast('بازنشانی رمزها: '+(result.updated||0)+' موفق، '+(result.failed||0)+' خطا، '+(result.skipped?.length||0)+' مورد ردشده.');
-if((result.failed||0)||(result.skipped||[]).length){
-const items=[...(result.skipped||[]).map(x=>'<tr><td>'+e(x.name)+'</td><td>'+e(x.role==='teacher'?'دبیر':'دانش‌آموز')+'</td><td>'+e(x.reason)+'</td></tr>'),...(result.errors||[]).map(x=>'<tr><td>'+e(x.name)+'</td><td>'+e(x.role==='teacher'?'دبیر':'دانش‌آموز')+'</td><td>'+e(x.error)+'</td></tr>')];
-c.modal('گزارش بازنشانی رمزها',c.table(['نام','نقش','نتیجه'],items),async()=>{},'بستن');
+while(true){
+const result=await c.invokeFunction('admin-user',{action:'reset_school_credentials_batch',offset,limit:20});
+total=result.total||total;processed+=result.processed||0;updated+=result.updated||0;failed+=result.failed||0;skipped+=result.skipped||0;
+errors.push(...(result.errors||[]));skippedRows.push(...(result.skippedRows||[]));
+const percent=total?Math.min(100,Math.round(processed/total*100)):100;
+$('#credentialDone').textContent=fa(processed);
+$('#credentialTotal').textContent=fa(total);
+$('#credentialPercent').textContent=fa(percent)+'٪';
+$('#credentialProgressBar').style.width=percent+'%';
+$('#credentialProgressText').textContent='در حال ثبت اطلاعات حساب‌ها… '+fa(percent)+'٪';
+$('#credentialResult').textContent='موفق: '+fa(updated)+' | خطا: '+fa(failed)+' | نیازمند بررسی: '+fa(skipped);
+offset+=result.processed||0;
+if(result.done||!result.processed)break;
 }
-}catch(error){status.textContent='عملیات ناموفق بود.';throw error;}
-finally{btn.disabled=false;}
+$('#credentialProgressText').textContent='عملیات به پایان رسید.';
+$('#credentialResult').textContent='ثبت موفق: '+fa(updated)+' از '+fa(total)+' | خطا: '+fa(failed)+' | ردشده: '+fa(skipped);
+submit.style.display='';
+submit.disabled=false;submit.textContent='بستن';
+if(close)close.disabled=false;
+c.toast('نام کاربری و رمز عبور '+fa(updated)+' حساب با موفقیت تنظیم شد.');
+if(failed||skipped){
+const rows=[...skippedRows.map(x=>'<tr><td>'+e(x.name)+'</td><td>'+e(x.role==='teacher'?'دبیر':'دانش‌آموز')+'</td><td>'+e(x.reason)+'</td></tr>'),...errors.map(x=>'<tr><td>'+e(x.name)+'</td><td>'+e(x.role==='teacher'?'دبیر':'دانش‌آموز')+'</td><td>'+e(x.error)+'</td></tr>')];
+$('#credentialResult').insertAdjacentHTML('afterend',c.table(['نام','نقش','نتیجه'],rows));
+}
+}catch(error){
+$('#credentialProgressText').textContent='عملیات متوقف شد؛ '+fa(processed)+' حساب بررسی شد.';
+$('#credentialResult').textContent=c.errText(error);
+submit.style.display='';submit.disabled=false;submit.textContent='بستن';
+if(close)close.disabled=false;
+throw error;
+}finally{btn.disabled=false;}
 });
 };
 V.routes.audit=async()=>{
