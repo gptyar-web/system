@@ -378,7 +378,7 @@ async function init(){
 
 async function login(e){
   e.preventDefault(); concealPassword(); if(!configured)return toast("ابتدا config.js را تنظیم کنید.",true);
-  const nid=toEnDigits($("#loginNationalId").value.trim()), password=$("#loginPassword").value;
+  const nid=toEnDigits($("#loginNationalId").value.trim()), password=toEnDigits($("#loginPassword").value);
   if(!/^\d{10}$/.test(nid))return toast("کد ملی باید ۱۰ رقم باشد.",true);
   const btn=$("#loginForm button[type=submit]"),status=$("#loginStatus"),original=btn.innerHTML;
   const setStatus=(message)=>{if(status)status.textContent=message;};
