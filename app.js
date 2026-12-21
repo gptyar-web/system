@@ -821,7 +821,7 @@ async function renderClassroomJournal(){
   await loadSessions();
 }
 
-function renderScores(){
+async function renderScores(){
   setPage("ثبت نمرات","نمره تکوینی، پایانی و محاسبه خودکار نمره درس");
   await refreshRefs();
   const asgs=state.profile.role==="manager"
