@@ -111,6 +111,11 @@ await test('Public-schema reactivation changes only the school profile',async()=
   assert.deepEqual(result.mutations,[{kind:'rpc',name:'apply_profile_patch',args:{p_user:member,p_actor:actor,p_patch:{active:true}}}]);
 });
 await test('Public-schema access activation rejects non-boolean input',()=>rejected({action:'set_active',user_id:member,active:'true'}));
+await test('Dedicated school schema reactivation uses the scoped profile patch',async()=>{
+  const result=await invoke({action:'set_active',user_id:member,active:true},{schema:'school'});
+  assert.deepEqual(result.result,{ok:true,active:true});
+  assert.deepEqual(result.mutations,[{kind:'rpc',name:'apply_profile_patch',args:{p_user:member,p_actor:actor,p_patch:{active:true}}}]);
+});
 await test('Legitimate member password reset is optional and never activates the forced-change gate',async()=>{
   const result=await invoke(update(member,'NewPassword123!'),{schema:'school'});
   assert.deepEqual(result.result,{ok:true});
