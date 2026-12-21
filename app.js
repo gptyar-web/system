@@ -490,7 +490,7 @@ function buildNav(){
   ];
   if(state.representatives.some(r=>r.student_id===state.profile.id)) studentMenu.splice(4,0,["discipline","ثبت انضباط"]);
   const menus={
-    manager:[["dashboard","داشبورد"],["users","کاربران"],["structure","پایه، کلاس و درس"],["assignments","تخصیص‌ها و نماینده"],["scores","ثبت نمرات"],["homeworkGrades","نمرات تکالیف"],["excel","ورود از اکسل"],["teacherExcel","ورود گروهی دبیران"],["announcements","اطلاعیه‌ها"],["settings","تنظیمات سامانه"]],
+    manager:[["dashboard","داشبورد"],["users","کاربران"],["structure","پایه، کلاس و درس"],["assignments","تخصیص‌ها و نماینده"],["class292","تخصیص دبیران کلاس ۲۹۲"],["scores","ثبت نمرات"],["homeworkGrades","نمرات تکالیف"],["excel","ورود از اکسل"],["teacherExcel","ورود گروهی دبیران"],["announcements","اطلاعیه‌ها"],["settings","تنظیمات سامانه"]],
     teacher:[["dashboard","داشبورد"],["scores","ثبت نمرات"],["homework","تکالیف"],["groups","گروه‌های کلاسی"],["announcements","اطلاعیه‌ها"],["objections","اعتراضات"]],
     student:studentMenu
   };
@@ -547,6 +547,7 @@ async function navigate(route){
     if(route==="users")return await renderUsers();
     if(route==="structure")return await renderStructure();
     if(route==="assignments")return await renderAssignments();
+    if(route==="class292")return await renderAssignments();
     if(route==="scores")return await renderScores();
     if(route==="announcements")return await renderAnnouncements();
     if(route==="objections")return await renderObjections();
