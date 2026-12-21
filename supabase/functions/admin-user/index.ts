@@ -515,27 +515,31 @@ Deno.serve(async (req) => {
       return json({ ok: true });
     }
 
-    if (action === "delete") {
+    if (action === "delete" || action === "set_active") {
       const userId = String(body.user_id || "");
       if (!userId) throw new Error("INVALID_DATA");
       if (userId === authData.user.id) throw new Error("CANNOT_DELETE_SELF");
+      const active = action === "set_active" ? body.active : false;
+      if (typeof active !== "boolean") throw new Error("INVALID_DATA");
 
       await requireManagedProfile(userId);
       // Auth is shared by multiple applications in this Supabase project.
-      // Removing a school user must revoke only this school's access, never the
-      // underlying Auth identity or data owned by another application.
+      // Only the school profile is disabled/enabled; the Auth identity and
+      // records belonging to other applications are deliberately preserved.
       const { error } = schema === "public"
         ? await admin.rpc("apply_profile_patch", {
             p_user: userId,
             p_actor: authData.user.id,
-            p_patch: { active: false },
+            p_patch: { active },
           })
-        : await admin.rpc("remove_profile_access", { p_user: userId, p_actor: authData.user.id });
+        : action === "delete"
+          ? await admin.rpc("remove_profile_access", { p_user: userId, p_actor: authData.user.id })
+          : await admin.rpc("restore_profile_access", { p_user: userId, p_actor: authData.user.id });
       if (error) {
         throw new Error("PROFILE_DELETE_FAILED");
       }
 
-      return json({ ok: true });
+      return json({ ok: true, active });
     }
 
     throw new Error("UNKNOWN_ACTION");
