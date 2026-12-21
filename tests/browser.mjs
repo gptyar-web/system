@@ -55,6 +55,10 @@ const mobile=await session('student',{width:390,height:844});await mobile.page.w
 for(const route of ['report','homework','groups','announcements','teachers','objections','timetable','attendance','exams','calendar','notifications','student-profile','behavior','forms','polls','extracurricular','appointments','reports','search','security'])await navigate(mobile.page,route);
 await navigate(mobile.page,'dashboard');const overflow=await mobile.page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth+1);await mobile.page.screenshot({path:'test-results/mobile-dashboard.png',fullPage:true});assert.equal(overflow,false,'Mobile horizontal overflow');assertions++;
 await navigate(mobile.page,'timetable');assert.equal(await mobile.page.locator('.v7-weekly').isVisible(),false);assert.equal(await mobile.page.locator('.v7-daily').isVisible(),true);assert.ok((await mobile.page.locator('.v7-daily').textContent()).includes('ریاضی'));assertions++;await mobile.context.close();
+const teacher=await session('teacher',{width:1440,height:1000});
+assert.equal(await teacher.page.evaluate(()=>window.SystemCore.state.profile.role),'teacher');assertions++;
+for(const route of ['dashboard','scores','homeworkGrades','timetable','attendance','exams','question-bank','calendar','notifications','behavior','appointments'])await navigate(teacher.page,route);
+await teacher.context.close();
 const initial=await session('initial',{width:390,height:844});assert.equal(await initial.page.locator('#passwordView').isVisible(),true);assert.equal(await initial.page.locator('#appView').isVisible(),false);assertions++;await initial.context.close();
 assert.deepEqual(errors,[]);console.log(`Browser checks: ${assertions} passed; no JavaScript errors.`);
 }catch(error){console.error('Browser check failed:',error.stack||error.message,errors);process.exitCode=1;}finally{await browser.close();await new Promise(resolve=>server.close(resolve));await db.close();}
