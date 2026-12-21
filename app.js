@@ -4,6 +4,22 @@
 const cfg = window.APP_CONFIG || {};
 const dbSchema = cfg.SUPABASE_DB_SCHEMA || "public";
 const assignmentBucket = cfg.ASSIGNMENT_BUCKET || "assignment-files";
+const assignmentFileTypes=[
+  {id:"pdf",label:"PDF",accept:".pdf,application/pdf"},
+  {id:"word",label:"Word",accept:".doc,.docx,.odt,.rtf"},
+  {id:"excel",label:"Excel",accept:".xls,.xlsx,.ods,.csv"},
+  {id:"powerpoint",label:"PowerPoint",accept:".ppt,.pptx,.odp"},
+  {id:"image",label:"تصویر",accept:"image/*"},
+  {id:"video",label:"ویدئو",accept:"video/*"}
+];
+const assignmentFileTypeLabel=types=>!Array.isArray(types)||types.includes("all")?"همه نوع فایل":assignmentFileTypes.filter(x=>types.includes(x.id)).map(x=>x.label).join("، ")||"بدون فرمت مجاز";
+const assignmentFileAccept=types=>!Array.isArray(types)||types.includes("all")?"":assignmentFileTypes.filter(x=>types.includes(x.id)).map(x=>x.accept).join(",");
+const assignmentFileAllowed=(file,types)=>{
+  if(!Array.isArray(types)||types.includes("all"))return true;
+  const ext=(file.name.split(".").pop()||"").toLowerCase();
+  const byExtension={pdf:["pdf"],word:["doc","docx","odt","rtf"],excel:["xls","xlsx","ods","csv"],powerpoint:["ppt","pptx","odp"],image:["jpg","jpeg","png","gif","webp","bmp","tif","tiff","heic","heif","svg","avif"],video:["mp4","mov","m4v","webm","avi","mkv","mpeg","mpg","3gp"]};
+  return types.some(type=>(byExtension[type]||[]).includes(ext));
+};
 const authOptions = typeof cfg.SUPABASE_AUTH_STORAGE_KEY === "string" && cfg.SUPABASE_AUTH_STORAGE_KEY
   ? {auth:{storageKey:cfg.SUPABASE_AUTH_STORAGE_KEY}} : {};
 const configured = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY &&
@@ -1163,7 +1179,7 @@ async function renderHomework(){
 async function renderTeacherHomework(){
   const {tasks,groups,submissions}=await cachedPage("homework:teacher",20000,async()=>{
     const [{data:tasks,error},{data:groups,error:groupsError}]=await Promise.all([
-      state.sb.from("assignments").select("id,teacher_id,class_id,subject_id,group_id,title,description,due_at,created_at").order("created_at",{ascending:false}),
+      state.sb.from("assignments").select("id,teacher_id,class_id,subject_id,group_id,title,description,due_at,allowed_file_types,created_at").order("created_at",{ascending:false}),
       state.sb.from("student_groups").select("id,teacher_id,class_id,subject_id,name,leader_id").order("name")
     ]);
     if(error)throw error;
@@ -1183,7 +1199,7 @@ async function renderTeacherHomework(){
     return `<article class="homework-card">
       <div class="homework-top"><div><span class="badge info">${group?"گروهی":"کلاسی"}</span><h3>${esc(t.title)}</h3><p>${esc(t.description||"بدون توضیح")}</p></div>
       <div class="deadline-box"><small>مهلت</small><strong>${faDateTime(t.due_at)}</strong></div></div>
-      <div class="homework-meta"><span>${esc(className(t.class_id))}</span><span>${esc(subjectName(t.subject_id))}</span>${group?`<span>گروه: ${esc(group.name)}</span>`:""}<span>ارسال‌ها: ${subs.length}</span></div>
+      <div class="homework-meta"><span>${esc(className(t.class_id))}</span><span>${esc(subjectName(t.subject_id))}</span>${group?`<span>گروه: ${esc(group.name)}</span>`:""}<span>فرمت مجاز: ${esc(assignmentFileTypeLabel(t.allowed_file_types))}</span><span>ارسال‌ها: ${subs.length}</span></div>
       <div class="actions"><button class="btn btn-primary show-submissions" data-id="${t.id}">مشاهده ارسال‌ها</button><button class="btn btn-ghost del-homework" data-id="${t.id}">حذف تکلیف</button></div>
     </article>`;
   }).join("");
@@ -1211,6 +1227,11 @@ async function openHomeworkModal(){
     <label id="hwGroupWrap" class="wide hidden"><span>گروه</span><select id="hwGroup"></select></label>
     <label class="wide"><span>عنوان تکلیف</span><input id="hwTitle" required></label>
     <label class="wide"><span>توضیحات</span><textarea id="hwDescription"></textarea></label>
+    <fieldset class="wide hw-file-types"><legend>فرمت‌های مجاز ارسال تکلیف</legend>
+      <p class="muted">دانش‌آموز فقط می‌تواند فایل‌هایی با فرمت‌های انتخاب‌شده را ارسال کند.</p>
+      <label class="hw-file-type"><input type="checkbox" id="hwTypeAll" value="all" checked><span><b>همه نوع فایل</b><small>بدون محدودیت فرمت</small></span></label>
+      <div class="hw-file-type-grid">${assignmentFileTypes.map(t=>`<label class="hw-file-type"><input type="checkbox" class="hw-type-option" value="${t.id}"><span>${t.label}</span></label>`).join("")}</div>
+    </fieldset>
     <div class="wide"><span class="field-title">مهلت تحویل (تقویم شمسی)</span><div id="duePicker" class="jalali-picker"></div><input id="hwDueIso" type="hidden"></div>
   </div>`,async()=>{
     const [class_id,subject_id]=$("#hwCourse").value.split("|");
@@ -1218,9 +1239,11 @@ async function openHomeworkModal(){
     if($("#hwTarget").value==="group"&&!group_id)throw new Error("گروه را انتخاب کنید.");
     const title=$("#hwTitle").value.trim(), due_at=$("#hwDueIso").value;
     if(!title||!due_at)throw new Error("عنوان و مهلت تکلیف الزامی است.");
+    const allowed_file_types=$("#hwTypeAll").checked?["all"]:[...document.querySelectorAll(".hw-type-option:checked")].map(x=>x.value);
+    if(!allowed_file_types.length)throw new Error("حداقل یک فرمت مجاز برای ارسال انتخاب کنید.");
     const {error}=await state.sb.from("assignments").insert({
       teacher_id:state.profile.id,class_id,subject_id,group_id,title,
-      description:$("#hwDescription").value.trim()||null,due_at
+      description:$("#hwDescription").value.trim()||null,due_at,allowed_file_types
     });
     if(error)throw error; clearPageCache("homework:"); toast("تکلیف ثبت شد.");renderHomework();
   },"ثبت تکلیف");
@@ -1232,6 +1255,8 @@ async function openHomeworkModal(){
   };
   $("#hwCourse").onchange=refreshGroups;
   $("#hwTarget").onchange=()=>{$("#hwGroupWrap").classList.toggle("hidden",$("#hwTarget").value!=="group");refreshGroups()};
+  $("#hwTypeAll").onchange=()=>{if($("#hwTypeAll").checked)document.querySelectorAll(".hw-type-option").forEach(x=>x.checked=false);};
+  document.querySelectorAll(".hw-type-option").forEach(x=>x.onchange=()=>{if(x.checked)$("#hwTypeAll").checked=false;else if(!document.querySelector(".hw-type-option:checked"))$("#hwTypeAll").checked=true;});
   refreshGroups();
   mountJalaliPicker("duePicker","hwDueIso",new Date(Date.now()+24*60*60*1000));
 }
@@ -1275,9 +1300,9 @@ function openStudentSubmission(task,existing){
   modal(existing?"ارسال مجدد تکلیف":"ارسال تکلیف",`
     <div class="submission-uploader">
       <h3>${esc(task.title)}</h3>
-      <p class="muted">ابتدا فایل را از دایره زیر انتخاب کنید. پس از آپلود موفق، دکمه «ارسال تکلیف» فعال می‌شود.</p>
+      <p class="muted">فرمت‌های مجاز: <b>${esc(assignmentFileTypeLabel(task.allowed_file_types))}</b>. پس از انتخاب و آپلود فایل، دکمه ارسال فعال می‌شود.</p>
 
-      <input id="hwFile" class="upload-file-input" type="file" hidden>
+      <input id="hwFile" class="upload-file-input" type="file" accept="${esc(assignmentFileAccept(task.allowed_file_types))}" hidden>
       <label for="hwFile" id="uploadCircle" class="upload-circle" tabindex="0">
         <span class="upload-circle-icon" id="uploadCircleIcon">↑</span>
         <strong id="uploadCircleTitle">انتخاب فایل</strong>
@@ -1375,6 +1400,12 @@ function openStudentSubmission(task,existing){
   fileInput.onchange=async()=>{
     const file=fileInput.files?.[0];
     if(!file)return;
+
+    if(!assignmentFileAllowed(file,task.allowed_file_types)){
+      fileInput.value="";uploaded=null;submitBtn.disabled=true;
+      setUploadState("error","فرمت این فایل برای تکلیف انتخاب‌شده مجاز نیست.");
+      return;
+    }
 
     if(file.size>20*1024*1024){
       fileInput.value="";
