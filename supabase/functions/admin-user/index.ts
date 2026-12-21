@@ -521,13 +521,18 @@ Deno.serve(async (req) => {
       if (userId === authData.user.id) throw new Error("CANNOT_DELETE_SELF");
 
       await requireManagedProfile(userId);
-      // A dedicated school schema shares Auth with the other application.
-      // Removing school membership must preserve that identity and its data.
+      // Auth is shared by multiple applications in this Supabase project.
+      // Removing a school user must revoke only this school's access, never the
+      // underlying Auth identity or data owned by another application.
       const { error } = schema === "public"
-        ? await admin.auth.admin.deleteUser(userId)
+        ? await admin.rpc("apply_profile_patch", {
+            p_user: userId,
+            p_actor: authData.user.id,
+            p_patch: { active: false },
+          })
         : await admin.rpc("remove_profile_access", { p_user: userId, p_actor: authData.user.id });
       if (error) {
-        throw new Error(schema === "public" ? "AUTH_DELETE_FAILED" : "PROFILE_DELETE_FAILED");
+        throw new Error("PROFILE_DELETE_FAILED");
       }
 
       return json({ ok: true });
