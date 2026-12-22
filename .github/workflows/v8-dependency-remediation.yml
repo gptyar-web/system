@@ -1,0 +1,52 @@
+name: V8 dependency remediation
+
+on:
+  push:
+    branches:
+      - v8/00-stabilization
+    paths:
+      - .github/workflows/v8-dependency-remediation.yml
+      - package.json
+      - package-lock.json
+
+permissions:
+  contents: write
+
+jobs:
+  remediate:
+    if: "!contains(github.event.head_commit.message, '[dependency remediation]')"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v8/00-stabilization
+          token: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Apply compatible security updates
+        run: npm audit fix
+      - name: Require zero high vulnerabilities
+        run: npm audit --audit-level=high
+      - name: Run syntax and application tests
+        run: |
+          npm run check
+          npm test
+      - name: Run browser tests
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:browser
+      - name: Commit reviewed lockfile update
+        run: |
+          if git diff --quiet -- package-lock.json; then
+            echo "No lockfile changes required."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "fix(deps): remediate npm advisories [dependency remediation]"
+          git push origin HEAD:v8/00-stabilization
