@@ -1,7 +1,7 @@
 name: Validate school application
 on:
   push:
-    branches: [main]
+    branches: [main, v8/00-stabilization]
   pull_request:
 
 permissions:
@@ -20,7 +20,6 @@ jobs:
       - run: npm ci
       - name: Dependency security audit
         run: npm audit --audit-level=high
-        continue-on-error: true
       - run: npm run check
       - run: npm test
 
