@@ -58,6 +58,18 @@ await navigate(mobile.page,'timetable');assert.equal(await mobile.page.locator('
 const teacher=await session('teacher',{width:1440,height:1000});
 assert.equal(await teacher.page.evaluate(()=>window.SystemCore.state.profile.role),'teacher');assertions++;
 for(const route of ['dashboard','scores','homeworkGrades','timetable','attendance','exams','question-bank','calendar','notifications','behavior','appointments'])await navigate(teacher.page,route);
+// Exercise teacher attendance through the UI and verify persisted test data.
+await navigate(teacher.page,'attendance');
+const attendanceRow=teacher.page.locator('#attGrid tr[data-student="'+ids.student+'"]');
+await attendanceRow.waitFor();
+await attendanceRow.locator('.att-status').selectOption('late');
+await attendanceRow.locator('.att-minutes').fill('12');
+await attendanceRow.locator('.att-note').fill('Browser regression');
+await teacher.page.click('#saveAttendance');
+await teacher.page.getByText('حضور و غیاب ذخیره شد.',{exact:true}).waitFor();
+const savedAttendance=await db.query("select status,delay_minutes,note from attendance_records where student_id=$1 and class_id=$2 and subject_id=$3",[ids.student,ids.class,ids.subject]);
+assert.ok(savedAttendance.rows.some(row=>row.status==='late'&&Number(row.delay_minutes)===12&&row.note==='Browser regression'),'Teacher attendance was not persisted');
+assertions++;
 await teacher.context.close();
 const initial=await session('initial',{width:390,height:844});assert.equal(await initial.page.locator('#passwordView').isVisible(),true);assert.equal(await initial.page.locator('#appView').isVisible(),false);assertions++;await initial.context.close();
 assert.deepEqual(errors,[]);console.log(`Browser checks: ${assertions} passed; no JavaScript errors.`);
