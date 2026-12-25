@@ -888,8 +888,8 @@ async function saveScores(classId,subjectId,period){
     if(failed?.error) throw failed.error;
   }
 
-  toast("نمرات به‌صورت موقت ذخیره شدند.");
   await loadScoreGrid();
+  toast("نمرات به‌صورت موقت ذخیره شدند.");
 }
 function chooseLock(classId,subjectId,period,locked,isManager){
   const options=isManager?'<option value="continuous">تکوینی</option><option value="final">پایانی</option><option value="both">هر دو</option>':'<option value="continuous">تکوینی</option><option value="final">پایانی</option>';
