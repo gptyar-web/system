@@ -110,3 +110,20 @@ After the gate passes, schema isolation must be proposed in a separate migration
 - The stabilization PR [#19](https://github.com/gptyar-web/system/pull/19) remains Draft and targets `main`; `main` has not received the stabilization changes.
 - Database export, independent Storage-object export, and isolated restore remain **NOT VERIFIED**. The recovery gate remains closed; no schema migration or production data movement is authorized by this evidence.
 
+## Supabase CLI v3 backup-scope caveat (verified 2026-12-25)
+
+The standard `supabase db dump` command is **not a complete project backup** by itself:
+
+- The CLI excludes Supabase-managed schemas, including `auth`, `storage`, and extension-managed schemas. Its default dump is schema-only and does not include data or custom roles; the runbook's separate role/schema/data commands cover only the schemas included by that CLI command.
+- Preserve Auth separately. The official Auth migration guidance describes exporting/restoring the `auth` schema (including users and identities) through a full backup or a tested SQL export/import workflow. Keep the export encrypted and outside Git. If the destination uses a different signing key, existing access/refresh tokens become invalid and users must sign in again.
+- Preserve Storage separately in three parts: bucket configuration, `storage.objects` metadata, and the actual object bytes. A byte-only archive or a database dump that excludes `storage` is incomplete.
+- Restore and compare application schemas/data, Auth users/identities, Storage metadata/object bytes, customizations on managed schemas (including Auth/Storage triggers and RLS policies), extensions, roles/grants, and project configuration as distinct acceptance items.
+
+Official references:
+- [Supabase CLI v3 `db dump` reference](https://supabase.com/docs/reference/cli/supabase-config)
+- [Backup and Restore using the CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+- [Migrating Auth Users Between Supabase Projects](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects)
+- [Downloading Storage Objects](https://supabase.com/docs/guides/storage/management/download-objects)
+
+Do not mark the recovery gate complete until Auth and Storage are independently restored and verified alongside the application database.
+
