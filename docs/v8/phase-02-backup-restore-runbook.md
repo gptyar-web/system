@@ -1,0 +1,82 @@
+# V8 Phase 2 — Backup and Restore Runbook
+
+Status: **NOT VERIFIED — do not start schema migration**
+
+This runbook defines the evidence required before any production schema move, data rewrite, or destructive operation. It is documentation only; it does not create, download, restore, or modify a backup.
+
+## Safety invariants
+
+- Never run a restore against the source/production project as a test.
+- Never move, drop, truncate, or rewrite production tables until a recoverable database backup **and** a separate Storage-object backup have both been restored and verified in an isolated target.
+- Do not commit database dumps, Storage objects, credentials, access tokens, connection strings, service-role keys, or personal/student data to this repository.
+- Supabase database backups contain Storage metadata, not the bytes of Storage objects. Back up and verify the object bytes separately.
+- A Supabase development branch is not a substitute for a production-data restore test; production data is not copied into a development branch.
+- Keep the source project and every unrelated application/schema unchanged during this phase.
+
+## Required evidence
+
+Record evidence in an access-controlled operational system, not in this public repository:
+
+1. Source project reference and PostgreSQL version.
+2. Backup type, creation timestamp, retention/expiry, and the exact restore point selected.
+3. Successful logical or platform backup of the database, including schema, data, and required role/grant information.
+4. Separate export of every in-scope Storage bucket, including object paths, byte sizes, content types, and SHA-256 checksums.
+5. Inventory of extensions, publications, Auth settings, Edge Functions, bucket settings, and other project configuration that must be recreated or checked after restore.
+6. Isolated restore target reference and restore logs. The target must not be the source project.
+7. Comparison results: schema objects, table row counts, selected known records, sequence values, Storage object counts, object checksums, and application smoke tests.
+8. Operator, timestamp, and reviewer for each evidence item.
+
+## Logical database backup (operator procedure)
+
+Use a protected shell and a connection string supplied through an ephemeral environment variable. Never paste the connection string into a command history, issue, pull request, or log.
+
+Example with the Supabase CLI (confirm the installed CLI version and current flags first):
+
+```sh
+umask 077
+supabase db dump --remote="$DATABASE_URL" -f roles.sql --role-only
+supabase db dump --remote="$DATABASE_URL" -f schema.sql
+supabase db dump --remote="$DATABASE_URL" -f data.sql --use-copy --data-only \
+  -x "storage.buckets_vectors" -x "storage.vector_indexes"
+chmod 600 roles.sql schema.sql data.sql
+```
+
+Store the resulting files in encrypted, access-controlled backup storage outside Git. Generate and retain checksums in the operational evidence store.
+
+## Storage backup (separate from database backup)
+
+- Inventory all buckets and their privacy, size limits, MIME restrictions, and object counts.
+- Export object bytes and metadata separately using the supported Supabase Storage export workflow for the installed CLI version or the Dashboard.
+- Preserve object paths, content types, cache metadata, and relevant custom metadata.
+- Generate SHA-256 checksums for exported objects and verify them after restore.
+- Do not change bucket privacy, MIME restrictions, or RLS policies as part of the backup exercise.
+
+## Isolated restore and verification
+
+Restore only into a dedicated isolated project/database with compatible PostgreSQL and required extensions. Follow the current Supabase restore guide for the selected backup format. Recreate or verify Auth settings, Edge Functions, Storage buckets and objects, Realtime publications, secrets, and project-level settings separately where the restore mechanism does not include them.
+
+The restore is accepted only when all of the following are true:
+
+- Restore command completed and database is reachable.
+- Expected schemas, tables, functions, triggers, policies, grants, indexes, and constraints exist.
+- Recorded table counts and selected known records match the backup manifest.
+- Storage object counts, paths, sizes, content types, and SHA-256 checksums match.
+- Required extensions and Realtime publications are present.
+- Auth login and role-isolation smoke tests pass using test identities only.
+- Edge Function smoke tests pass without production credentials or production data.
+- No unexpected writes or requests reach the source project.
+
+## Release gate
+
+The phase remains blocked until the evidence above is complete and independently reviewed. A successful `npm audit`, CI run, or Supabase project health status is **not** proof of a recoverable backup.
+
+After the gate passes, schema isolation must be proposed in a separate migration PR and tested against the isolated restored target before any production rollout. Production restore, migration, deletion, or publication still requires explicit authorization.
+
+## Current execution record
+
+- Repository branch: `v8/02-backup-restore-runbook`
+- Scope: documentation only
+- Database backup: **not verified in this run**
+- Storage-object backup: **not verified in this run**
+- Isolated restore: **not performed**
+- Production data or configuration changed: **no**
