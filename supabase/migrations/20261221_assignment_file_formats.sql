@@ -26,10 +26,10 @@ COMMENT ON COLUMN public.assignments.allowed_file_types IS
 CREATE OR REPLACE FUNCTION public.enforce_assignment_upload_format()
 RETURNS trigger
 LANGUAGE plpgsql
--- All relation/function references below are schema-qualified; an empty path prevents
--- writable-schema object shadowing inside this SECURITY DEFINER trigger.
+-- All relation/function references below are schema-qualified. Keep only pg_catalog
+-- trusted and put pg_temp last, preventing caller-controlled object shadowing.
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = pg_catalog, pg_temp
 AS $assignment_upload$
 DECLARE
   v_user uuid;
