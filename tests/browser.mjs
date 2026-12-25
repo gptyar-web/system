@@ -79,8 +79,8 @@ const scoreRow=teacher.page.locator('#scoreArea tr[data-student="'+ids.student+'
 await scoreRow.waitFor();
 await scoreRow.locator('.cont').fill('16');
 await scoreRow.locator('.fin').fill('19');
-assert.equal(await scoreRow.locator('.cont').inputValue(),'16');
-assert.equal(await scoreRow.locator('.fin').inputValue(),'19');
+assert.equal(await scoreRow.locator('.cont').inputValue(),'۱۶');
+assert.equal(await scoreRow.locator('.fin').inputValue(),'۱۹');
 assert.equal(await scoreRow.locator('.score-summary').textContent(),'17.50');
 await teacher.page.click('#saveScores');
 await teacher.page.getByText('نمرات به‌صورت موقت ذخیره شدند.',{exact:true}).waitFor();
