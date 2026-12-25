@@ -1446,7 +1446,7 @@ function reviewSubmissionModal(sub){
     const score=status==="graded"?num($("#reviewScore").value):null;
     if(status==="graded"&&(score===null||score<0||score>20))throw new Error("نمره باید بین ۰ تا ۲۰ باشد.");
     const {error}=await state.sb.rpc("review_assignment_submission",{p_submission:sub.id,p_status:status,p_score:score,p_feedback:$("#reviewFeedback").value.trim()||null});
-    if(error)throw error;clearPageCache("homework:");toast(status==="graded"?"نمره تکلیف ثبت شد.":"تکلیف برای اصلاح بازگردانده شد.");renderHomework();
+    if(error)throw error;clearPageCache("homework:");toast(status==="graded"?"نمره تکلیف ثبت شد.":"تکلیف برای اصلاح بازگردانده شد.");await renderHomework();
   },"ثبت ارزیابی");
 }
 
