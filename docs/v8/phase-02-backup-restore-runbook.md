@@ -97,3 +97,16 @@ After the gate passes, schema isolation must be proposed in a separate migration
 - The available Supabase connector in this execution exposes project/database, migration, issue, and Edge Function operations but no Storage-object export or backup-download action. Database backup download/restore is also not available through the connected actions. Therefore neither backup can be claimed complete.
 - The organization-level quote for a Supabase development branch is USD 0.01344 per hour. No branch was created because this is a recurring charge and the required explicit cost approval has not been provided.
 - The recovery gate remains **CLOSED**. Do not start schema migration or production data movement until protected manual database and Storage exports are restored and verified in an isolated environment.
+
+## Latest stabilization evidence (2026-12-25, 19:26 UTC)
+
+- Stabilization branch: `v8/00-stabilization`, verified head `76f693a108d43b67a77c8737fb727bd5ba87b432`.
+- [PR #24](https://github.com/gptyar-web/system/pull/24) added synthetic browser coverage for teacher assignment grading and cross-class denial; it was merged into the stabilization branch.
+- [PR #25](https://github.com/gptyar-web/system/pull/25) fixed the asynchronous teacher grading refresh race and was merged into the stabilization branch at `76f693a108d43b67a77c8737fb727bd5ba87b432`.
+- Post-merge [validation run 51830725476](https://github.com/gptyar-web/system/actions/runs/51830725476) completed successfully. The browser job reported **75 checks passed and no JavaScript errors**.
+- Post-merge [validation run 51830719535](https://github.com/gptyar-web/system/actions/runs/51830719535) and [dependency audit run 51830719551](https://github.com/gptyar-web/system/actions/runs/51830719551) both completed successfully. The audit job ran `npm audit --audit-level=low` and reported zero vulnerabilities.
+- The teacher browser suite uses synthetic fixtures and a local PostgreSQL/PGlite adapter. It verifies persisted attendance and score writes, assignment status/score/feedback/reviewer identity, and rejection of a second teacher attempting to grade another class's submission. It does **not** write to production.
+- The requested historical [CI run 50746730863](https://github.com/gptyar-web/system/actions/runs/50746730863), attempt 2, remains successful with 56 browser checks. Its old `npm ci` vulnerability finding applies to the old `main` commit, not the audited stabilization lockfile.
+- The stabilization PR [#19](https://github.com/gptyar-web/system/pull/19) remains Draft and targets `main`; `main` has not received the stabilization changes.
+- Database export, independent Storage-object export, and isolated restore remain **NOT VERIFIED**. The recovery gate remains closed; no schema migration or production data movement is authorized by this evidence.
+
