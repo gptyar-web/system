@@ -38,7 +38,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const errors=[];let assertions=0;
 async function session(user,viewport){
 const context=await browser.newContext({viewport,timezoneId:'Asia/Tehran'});const page=await context.newPage();
-page.on('pageerror',error=>errors.push(error.message));
+page.on('pageerror',error=>errors.push(user+': '+error.message));
 await page.addInitScript(value=>window.__TEST_USER=value,ids[user]);
 await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',route=>route.fulfill({contentType:'text/javascript',path:path.join(root,'tests/mock-supabase.js')}));
 await page.route('https://*.supabase.co/**',route=>{errors.push('Unexpected live backend request');return route.abort();});
@@ -103,6 +103,7 @@ await teacher.page.fill('#reviewScore','18');
 await teacher.page.fill('#reviewFeedback','Browser grading regression');
 await teacher.page.click('#modalSubmit');
 await teacher.page.getByText('نمره تکلیف ثبت شد.',{exact:true}).waitFor();
+await teacher.page.waitForSelector('#content .homework-grid');
 const savedReview=await db.query("select status,score,feedback,reviewed_by from assignment_submissions where id=$1",[submissionId]);
 assert.equal(savedReview.rows.length,1);
 assert.equal(savedReview.rows[0].status,'graded');
@@ -112,6 +113,7 @@ assert.equal(savedReview.rows[0].reviewed_by,ids.teacher);
 assertions++;
 // A different teacher must not be able to grade this class's submission.
 const otherTeacher=await session('otherTeacher',{width:1280,height:900});
+await otherTeacher.page.waitForSelector('#content .stats');
 const deniedReview=await otherTeacher.page.evaluate(async id=>window.SystemCore.state.sb.rpc('review_assignment_submission',{p_submission:id,p_status:'graded',p_score:20,p_feedback:'Unauthorized'}),submissionId);
 assert.ok(deniedReview.error && /ACCESS_DENIED/.test(deniedReview.error.message),'Cross-class teacher grading must be denied');
 const unchangedReview=await db.query("select status,score,feedback,reviewed_by from assignment_submissions where id=$1",[submissionId]);
