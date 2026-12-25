@@ -101,8 +101,8 @@ await test('Assignment file format rules default to all and reject invalid combi
  assert.deepEqual(row.allowed_file_types,['all']);
  await db.query("update assignments set allowed_file_types=$1 where id=$2",[['pdf','word'],uuid(42)]);
  assert.deepEqual((await db.query("select allowed_file_types from assignments where id=$1",[uuid(42)])).rows[0].allowed_file_types,['pdf','word']);
- await denied(()=>db.query("update assignments set allowed_file_types=$1 where id=$2",[['all','pdf'],uuid(42)]));
- await denied(()=>db.query("update assignments set allowed_file_types=$1 where id=$2",[['exe'],uuid(42)]));
+ await assert.rejects(()=>db.query("update assignments set allowed_file_types=$1 where id=$2",[['all','pdf'],uuid(42)]),/assignments_allowed_file_types_valid/);
+ await assert.rejects(()=>db.query("update assignments set allowed_file_types=$1 where id=$2",[['exe'],uuid(42)]),/assignments_allowed_file_types_valid/);
 });
 await test('Storage upload guard is installed for private assignment files',async()=>{
  const r=await db.query("select count(*)::int n from pg_trigger where tgname='assignment_upload_format_guard' and not tgisinternal");
