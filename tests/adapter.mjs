@@ -4,7 +4,7 @@ const identifier=x=>{if(!/^[a-z_][a-z0-9_]*$/.test(x))throw new Error('Invalid t
 async function query(body){
 return asUser(db,body.user,async()=>{
 if(body.rpc)return {data:await rpc(db,body.rpc,body.args),error:null};
-const table=identifier(body.table),params=[],param=(value,column)=>{if(Array.isArray(value)&&body.table==='assignments'&&column==='allowed_file_types'){params.push('{'+value.map(v=>'\"'+String(v).replace(/\\/g,'\\\\').replace(/\"/g,'\\\"')+'\"').join(',')+'}');}else params.push(typeof value==='object'&&value!==null?JSON.stringify(value):value);return '
+const table=identifier(body.table),params=[],param=(value,column)=>{if(Array.isArray(value)&&body.table==='assignments'&&column==='allowed_file_types'){params.push('{'+value.map(v=>'"'+String(v).replace(/\\/g,'\\\\').replace(/"/g,'\\"')+'"').join(',')+'}');}else params.push(typeof value==='object'&&value!==null?JSON.stringify(value):value);return '$'+params.length;};
 const filters=(prefix='t.')=>(body.filters||[]).map(f=>{const col=prefix+identifier(f.column);if(f.op==='in')return f.value.length?col+' in ('+f.value.map(param).join(',')+')':'false';if(f.op==='is'&&f.value===null)return col+' is null';return col+' '+(['=','<>','>','>=','<','<='].includes(f.op)?f.op:'=')+' '+param(f.value);});
 if(body.action){
 let sql;
