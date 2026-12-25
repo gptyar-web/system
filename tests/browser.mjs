@@ -38,7 +38,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const errors=[];let assertions=0;
 async function session(user,viewport){
 const context=await browser.newContext({viewport,timezoneId:'Asia/Tehran'});const page=await context.newPage();
-page.on('pageerror',error=>errors.push(user+': '+error.message));
+page.on('pageerror',error=>errors.push(user+': '+(error.stack||error.message)));
 await page.addInitScript(value=>window.__TEST_USER=value,ids[user]);
 await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',route=>route.fulfill({contentType:'text/javascript',path:path.join(root,'tests/mock-supabase.js')}));
 await page.route('https://*.supabase.co/**',route=>{errors.push('Unexpected live backend request');return route.abort();});
@@ -97,13 +97,15 @@ assert.equal(Number(savedScore.rows[0].final_score),19);
 // Exercise teacher assignment grading through the UI and verify persisted values.
 await navigate(teacher.page,'homework');
 const assignmentCard=teacher.page.locator('.homework-card').filter({hasText:'تکلیف قدیمی'});
+const oldAssignmentCard=await assignmentCard.elementHandle();
 await assignmentCard.locator('.show-submissions').click();
 await teacher.page.locator('#modal .modal-review[data-id="'+submissionId+'"]').click();
 await teacher.page.fill('#reviewScore','18');
 await teacher.page.fill('#reviewFeedback','Browser grading regression');
 await teacher.page.click('#modalSubmit');
 await teacher.page.getByText('نمره تکلیف ثبت شد.',{exact:true}).waitFor();
-await teacher.page.waitForSelector('#content .homework-grid');
+await teacher.page.waitForFunction(card=>!card.isConnected,oldAssignmentCard);
+await teacher.page.waitForSelector('#content .homework-grid .homework-card');
 const savedReview=await db.query("select status,score,feedback,reviewed_by from assignment_submissions where id=$1",[submissionId]);
 assert.equal(savedReview.rows.length,1);
 assert.equal(savedReview.rows[0].status,'graded');
