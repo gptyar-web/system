@@ -4,7 +4,7 @@ import { readFile,mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { database } from './database-setup.mjs';
-import { seed,migrate,ids } from './fixtures.mjs';
+import { seed,migrate,ids,uuid } from './fixtures.mjs';
 import {adapter} from './adapter.mjs';
 import {loadPinnedSheetJS} from './xlsx.mjs';
 const toAsciiDigits=(value)=>String(value)
@@ -14,6 +14,8 @@ const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES+'/playwright':'playwright');
 const sheetjsSource=await loadPinnedSheetJS();
 const db=await database();await seed(db);await migrate(db);
+const submissionId=uuid(50);
+await db.query("insert into assignment_submissions(id,assignment_id,student_id,file_path,original_name,status,attempt) values($1,$2,$3,$4,$5,'pending',1)",[submissionId,uuid(42),ids.student,ids.student+'/'+uuid(42)+'/browser-grading.pdf','browser-grading.pdf']);
 // A populated period is required to exercise the visible mobile timetable.
 const period=await db.query("insert into school_periods(title,period_order,start_time,end_time) values('زنگ اول آزمون',1,'08:00','09:00') returning id");
 await db.query("insert into timetable_entries(class_id,subject_id,teacher_id,weekday,period_id,academic_year) values($1,$2,$3,$4,$5,'1405-1406')",[ids.class,ids.subject,ids.teacher,(new Date().getUTCDay()+1)%7,period.rows[0].id]);
@@ -36,7 +38,7 @@ const browser=await chromium.launch({headless:true,executablePath:process.env.CH
 const errors=[];let assertions=0;
 async function session(user,viewport){
 const context=await browser.newContext({viewport,timezoneId:'Asia/Tehran'});const page=await context.newPage();
-page.on('pageerror',error=>errors.push(error.message));
+page.on('pageerror',error=>errors.push(user+': '+error.message));
 await page.addInitScript(value=>window.__TEST_USER=value,ids[user]);
 await page.route('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',route=>route.fulfill({contentType:'text/javascript',path:path.join(root,'tests/mock-supabase.js')}));
 await page.route('https://*.supabase.co/**',route=>{errors.push('Unexpected live backend request');return route.abort();});
@@ -92,6 +94,35 @@ const savedScore=await db.query("select continuous_score,final_score from scores
 assert.equal(savedScore.rows.length,1);
 assert.equal(Number(savedScore.rows[0].continuous_score),16);
 assert.equal(Number(savedScore.rows[0].final_score),19);
+// Exercise teacher assignment grading through the UI and verify persisted values.
+await navigate(teacher.page,'homework');
+const assignmentCard=teacher.page.locator('.homework-card').filter({hasText:'تکلیف قدیمی'});
+await assignmentCard.locator('.show-submissions').click();
+await teacher.page.locator('#modal .modal-review[data-id="'+submissionId+'"]').click();
+await teacher.page.fill('#reviewScore','18');
+await teacher.page.fill('#reviewFeedback','Browser grading regression');
+await teacher.page.click('#modalSubmit');
+await teacher.page.getByText('نمره تکلیف ثبت شد.',{exact:true}).waitFor();
+await teacher.page.waitForSelector('#content .homework-grid');
+const savedReview=await db.query("select status,score,feedback,reviewed_by from assignment_submissions where id=$1",[submissionId]);
+assert.equal(savedReview.rows.length,1);
+assert.equal(savedReview.rows[0].status,'graded');
+assert.equal(Number(savedReview.rows[0].score),18);
+assert.equal(savedReview.rows[0].feedback,'Browser grading regression');
+assert.equal(savedReview.rows[0].reviewed_by,ids.teacher);
+assertions++;
+// A different teacher must not be able to grade this class's submission.
+const otherTeacher=await session('otherTeacher',{width:1280,height:900});
+await otherTeacher.page.waitForSelector('#content .stats');
+const deniedReview=await otherTeacher.page.evaluate(async id=>window.SystemCore.state.sb.rpc('review_assignment_submission',{p_submission:id,p_status:'graded',p_score:20,p_feedback:'Unauthorized'}),submissionId);
+assert.ok(deniedReview.error && /ACCESS_DENIED/.test(deniedReview.error.message),'Cross-class teacher grading must be denied');
+const unchangedReview=await db.query("select status,score,feedback,reviewed_by from assignment_submissions where id=$1",[submissionId]);
+assert.equal(unchangedReview.rows[0].status,'graded');
+assert.equal(Number(unchangedReview.rows[0].score),18);
+assert.equal(unchangedReview.rows[0].feedback,'Browser grading regression');
+assert.equal(unchangedReview.rows[0].reviewed_by,ids.teacher);
+assertions++;
+await otherTeacher.context.close();
 assertions++;
 await teacher.context.close();
 const initial=await session('initial',{width:390,height:844});assert.equal(await initial.page.locator('#passwordView').isVisible(),true);assert.equal(await initial.page.locator('#appView').isVisible(),false);assertions++;await initial.context.close();
