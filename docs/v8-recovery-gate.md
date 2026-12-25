@@ -14,7 +14,31 @@ Do not migrate or delete production data until a verified database backup, indep
 
 The current migration smoke test starts from schema.sql and selects only a subset of migrations. Establish the baseline and chronological dependencies before expanding it; do not assume every historical migration can be replayed over the latest schema. Reproduce allowed_file_types failures in an isolated fixture and derive its type/default from the actual failing SQL and application contract before changing any schema.
 
-Teacher browser navigation is not evidence of successful writes. Add synthetic tests for score entry, attendance, assignment grading, and cross-class authorization denial; verify persisted results and rejected unauthorized operations.
+Teacher browser navigation is not evidence of successful writes. Verify persisted writes and rejected unauthorized operations. Score entry and attendance now have synthetic browser coverage; assignment grading and cross-class authorization denial remain open.
+
+## Current evidence (2026-12-25)
+
+### CI and teacher workflow
+
+- Run [50746730863](https://github.com/gptyar-web/system/actions/runs/50746730863), attempt 2, completed successfully on 2026-12-21. It checked the then-current `main` commit `9bc2d632c9a9381831506dbe142c9afbec951152`: browser job passed 56 checks; the test job's `npm run check` and `npm test` steps passed.
+- The old run's `npm ci` output reported one high-severity vulnerability. Do not treat that old result as the current dependency state.
+- On `v8/00-stabilization`, merge commit `1251aec4f543439096ed9927ae0c9305df897496` passed post-merge validation: [run 51807038706](https://github.com/gptyar-web/system/actions/runs/51807038706). Its logs report 72 browser checks, 63 database-security checks, 77 UI integration checks, and 32 PostgreSQL/PGlite schema-isolation checks.
+- The separate [dependency audit run 51807033262](https://github.com/gptyar-web/system/actions/runs/51807033262) passed with `npm audit --audit-level=low` reporting zero vulnerabilities.
+- The stabilization lockfile changes transitive versions: `entities` 8.1.0 → 9.0.0, `parse5` 8.0.1 → 8.1.1, and `undici` 8.11.2 → 8.14.1. Public advisory data identifies `parse5` before 8.1.1 as affected by [CVE-2026-133245](https://github.com/advisories/GHSA-wp8c-jm64-5g84); `undici` 8.x before 8.12.2 is affected by multiple advisories, including [GHSA-4w7w-5xrc-9h26](https://github.com/advisories/GHSA-4w7w-5xrc-9h26). The current stabilization audit is clean.
+
+The teacher browser suite exercises 11 teacher routes and performs actual synthetic attendance and score writes, checking the displayed localized digits, the 17.50 summary, save confirmation, and persisted database values. Assignment grading and cross-class denial still require dedicated write/authorization tests.
+
+### Upload field diagnostic
+
+The exact `allowed_file_types` identifier was not found in the repository code search, public database columns/routines/views, or the last 24 hours of project logs. The assignment Storage bucket exposes the Supabase field `allowed_mime_types`, currently unset; this is not evidence that the reported error is caused by that bucket. Do not rename fields or alter MIME policy without a reproducible request, response body, and request/log correlation ID.
+
+### Schema isolation prerequisite
+
+The production database still has no `school` schema; the school tables remain in `public`. The active `school-unified-admin` and `school-unified-security` Edge Functions currently select `public` in their database-schema helper. A future school-schema PR must update and test these clients, grants, RLS, and Data API exposure together. Do not deploy the change to production until the backup/restore gate is complete.
+
+### Backup status
+
+Database backup evidence, independent Storage-object backup evidence, and an isolated restore test remain **NOT VERIFIED**. This runbook and the successful CI runs are not substitutes for those artifacts. No production database, Storage, or Edge Function configuration was changed in this execution.
 
 ## References
 
