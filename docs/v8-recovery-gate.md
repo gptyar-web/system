@@ -54,3 +54,12 @@ Database backup evidence, independent Storage-object backup evidence, and an iso
 - PR [#23](https://github.com/gptyar-web/system/pull/23) was merged into `v8/00-stabilization` at commit `342900c1276629f116a516ab6a911da4e225164b`. It changes only the browser-test assertion to normalize Persian and Arabic-Indic digits; no application code or data path changed.
 - New post-merge validation [run 51822081659](https://github.com/gptyar-web/system/actions/runs/51822081659) and dependency audit [run 51822081613](https://github.com/gptyar-web/system/actions/runs/51822081613) were still in progress when checked. Do not treat them as successful until completed.
 - Database backup, separate Storage-object backup, and isolated restore remain **NOT VERIFIED**. This documentation update does not satisfy the recovery gate.
+
+
+## Supabase backup capability and Storage inventory (2026-12-25)
+
+- The connected Supabase organization reports the **Free** plan. Supabase's current backup documentation states that automatic daily database backups are provided for Pro, Team, and Enterprise projects; Free projects must create and retain manual exports. See [Supabase Database Backups](https://supabase.com/docs/guides/platform/backups) and [Free plan backup FAQ](https://supabase.com/kb/faqs/platform/free-plan-backups).
+- A read-only Storage inventory found 11 buckets, with 13 objects across 4 non-empty buckets. No object paths, object names, file contents, or personal records were retrieved or written to GitHub. Database backup alone is insufficient because Storage object bytes are separate.
+- The available Supabase connector in this execution exposes project/database, migration, issue, and Edge Function operations but no Storage-object export or backup-download action. Database backup download/restore is also not available through the connected actions. Therefore neither backup can be claimed complete.
+- The organization-level quote for a Supabase development branch is USD 0.01344 per hour. No branch was created because this is a recurring charge and the required explicit cost approval has not been provided.
+- The recovery gate remains **CLOSED**. Do not start schema migration or production data movement until protected manual database and Storage exports are restored and verified in an isolated environment.
