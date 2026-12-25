@@ -122,7 +122,7 @@ await test('Storage upload guard enforces the selected assignment format and MIM
 });
 
 
-await test('Assignment upload guard pins an empty search_path',async()=>{
+await test('Assignment upload guard pins a trusted search_path',async()=>{
  const r=await db.query("select proconfig from pg_proc where oid='public.enforce_assignment_upload_format()'::regprocedure");
  const settings=r.rows[0]?.proconfig||[];
  assert.ok(settings.some(value=>value.replace(/\s+/g,'')==='search_path=pg_catalog,pg_temp'),'SECURITY DEFINER upload guard must use trusted pg_catalog and place pg_temp last');
