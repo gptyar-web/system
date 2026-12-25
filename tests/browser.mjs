@@ -74,11 +74,13 @@ assertions++;
 await navigate(teacher.page,'scores');
 await teacher.page.locator('#scoreCourse').selectOption(ids.class+'|'+ids.subject);
 await teacher.page.locator('#scorePeriod').selectOption('نوبت اول');
-await teacher.page.click('#loadScores');
+// renderScores already loads the default course and period. Avoid overlapping grid requests.
 const scoreRow=teacher.page.locator('#scoreArea tr[data-student="'+ids.student+'"]');
 await scoreRow.waitFor();
 await scoreRow.locator('.cont').fill('16');
 await scoreRow.locator('.fin').fill('19');
+assert.equal(await scoreRow.locator('.cont').inputValue(),'16');
+assert.equal(await scoreRow.locator('.fin').inputValue(),'19');
 assert.equal(await scoreRow.locator('.score-summary').textContent(),'17.50');
 await teacher.page.click('#saveScores');
 await teacher.page.getByText('نمرات به‌صورت موقت ذخیره شدند.',{exact:true}).waitFor();
