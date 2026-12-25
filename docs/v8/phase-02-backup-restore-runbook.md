@@ -80,3 +80,11 @@ After the gate passes, schema isolation must be proposed in a separate migration
 - Storage-object backup: **not verified in this run**
 - Isolated restore: **not performed**
 - Production data or configuration changed: **no**
+
+ 
+## Latest CI evidence (2026-12-25)
+
+- Requested CI run [50746730863](https://github.com/gptyar-web/system/actions/runs/50746730863), attempt 2: browser and tests jobs succeeded; browser reported 56 checks. The historical `npm ci` output reported one high-severity vulnerability on the old main commit.
+- The locale-stable browser-test fix in [PR #23](https://github.com/gptyar-web/system/pull/23) passed [validation run 51814845812](https://github.com/gptyar-web/system/actions/runs/51814845812) and [dependency audit 51814845816](https://github.com/gptyar-web/system/actions/runs/51814845816); both completed successfully. PR #23 was merged at `342900c1276629f116a516ab6a911da4e225164b`.
+- Post-merge validation [51822081659](https://github.com/gptyar-web/system/actions/runs/51822081659) and audit [51822081613](https://github.com/gptyar-web/system/actions/runs/51822081613) were in progress at the time of this update.
+- Backup export, Storage object export, and isolated restore have not been performed or verified.
