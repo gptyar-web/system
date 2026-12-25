@@ -11,7 +11,16 @@ const legacyTables=['student_groups','student_group_members','group_score_fields
 const oldRows={};for(const table of legacyTables)oldRows[table]=(await db.query('select to_jsonb(t) row from '+table+' t order by to_jsonb(t)::text')).rows;await migrate(db);
 await test('Migrations preserve all existing scores and users',async()=>{assert.deepEqual((await db.query('select id,lesson_score from scores order by id')).rows,before);assert.equal((await db.query('select count(*)::int n from profiles')).rows[0].n,7);});
 await test('Only initial-password accounts are marked',async()=>{assert.equal((await db.query('select must_change_password from profiles where id=$1',[ids.initial])).rows[0].must_change_password,true);assert.equal((await db.query('select must_change_password from profiles where id=$1',[ids.student])).rows[0].must_change_password,false);});
-await test('Migrations preserve legacy groups, homework, announcements, and discipline',async()=>{for(const table of legacyTables)assert.deepEqual((await db.query('select to_jsonb(t) row from '+table+' t order by to_jsonb(t)::text')).rows,oldRows[table],table);});
+await test('Migrations preserve legacy groups, homework, announcements, and discipline',async()=>{
+ for(const table of legacyTables){
+  const current=(await db.query('select to_jsonb(t) row from '+table+' t order by to_jsonb(t)::text')).rows;
+  if(table==='assignments'){
+   const legacy=current.map(({row})=>{const {allowed_file_types,...unchanged}=row;return {row:unchanged};});
+   assert.deepEqual(legacy,oldRows[table],table);
+   assert.ok(current.every(({row})=>Array.isArray(row.allowed_file_types)&&row.allowed_file_types.length===1&&row.allowed_file_types[0]==='all'),'existing assignments must retain unrestricted file compatibility');
+  }else assert.deepEqual(current,oldRows[table],table);
+ }
+});
 await test('Initial-password account cannot bypass the UI gate',()=>user('initial',async()=>{assert.equal((await db.query('select count(*)::int n from scores')).rows[0].n,0);await denied(()=>rpc(db,'start_exam',{p_exam:uuid(999)}),/ACCOUNT_NOT_READY/);assert.equal((await db.query('select count(*)::int n from profiles where id=$1',[ids.initial])).rows[0].n,1);}));
 await test('Active manager can use a password session',()=>user('manager',async()=>{assert.equal((await db.query('select public.is_manager() v')).rows[0].v,true);},'aal1'));
 await test('Ordinary users cannot clear the password flag',()=>user('manager',()=>denied(()=>db.query('update profiles set must_change_password=false where id=$1',[ids.initial]))));
