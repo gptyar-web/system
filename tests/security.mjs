@@ -121,5 +121,12 @@ await test('Storage upload guard enforces the selected assignment format and MIM
  }
 });
 
+
+await test('Assignment upload guard pins an empty search_path',async()=>{
+ const r=await db.query("select proconfig from pg_proc where oid='public.enforce_assignment_upload_format()'::regprocedure");
+ const settings=r.rows[0]?.proconfig||[];
+ assert.ok(settings.some(value=>/^search_path=(?:""|)$/.test(value)),'SECURITY DEFINER upload guard must not search writable schemas');
+});
+
 console.log(`Database security tests: ${passed} passed.`);
 }catch(error){console.error(error.message,error.cause?.message);process.exitCode=1;}finally{await db.close();}
