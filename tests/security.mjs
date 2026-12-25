@@ -11,7 +11,16 @@ const legacyTables=['student_groups','student_group_members','group_score_fields
 const oldRows={};for(const table of legacyTables)oldRows[table]=(await db.query('select to_jsonb(t) row from '+table+' t order by to_jsonb(t)::text')).rows;await migrate(db);
 await test('Migrations preserve all existing scores and users',async()=>{assert.deepEqual((await db.query('select id,lesson_score from scores order by id')).rows,before);assert.equal((await db.query('select count(*)::int n from profiles')).rows[0].n,7);});
 await test('Only initial-password accounts are marked',async()=>{assert.equal((await db.query('select must_change_password from profiles where id=$1',[ids.initial])).rows[0].must_change_password,true);assert.equal((await db.query('select must_change_password from profiles where id=$1',[ids.student])).rows[0].must_change_password,false);});
-await test('Migrations preserve legacy groups, homework, announcements, and discipline',async()=>{for(const table of legacyTables)assert.deepEqual((await db.query('select to_jsonb(t) row from '+table+' t order by to_jsonb(t)::text')).rows,oldRows[table],table);});
+await test('Migrations preserve legacy groups, homework, announcements, and discipline',async()=>{
+ for(const table of legacyTables){
+  const current=(await db.query('select to_jsonb(t) row from '+table+' t order by to_jsonb(t)::text')).rows;
+  if(table==='assignments'){
+   const legacy=current.map(({row})=>{const {allowed_file_types,...unchanged}=row;return {row:unchanged};});
+   assert.deepEqual(legacy,oldRows[table],table);
+   assert.ok(current.every(({row})=>Array.isArray(row.allowed_file_types)&&row.allowed_file_types.length===1&&row.allowed_file_types[0]==='all'),'existing assignments must retain unrestricted file compatibility');
+  }else assert.deepEqual(current,oldRows[table],table);
+ }
+});
 await test('Initial-password account cannot bypass the UI gate',()=>user('initial',async()=>{assert.equal((await db.query('select count(*)::int n from scores')).rows[0].n,0);await denied(()=>rpc(db,'start_exam',{p_exam:uuid(999)}),/ACCOUNT_NOT_READY/);assert.equal((await db.query('select count(*)::int n from profiles where id=$1',[ids.initial])).rows[0].n,1);}));
 await test('Active manager can use a password session',()=>user('manager',async()=>{assert.equal((await db.query('select public.is_manager() v')).rows[0].v,true);},'aal1'));
 await test('Ordinary users cannot clear the password flag',()=>user('manager',()=>denied(()=>db.query('update profiles set must_change_password=false where id=$1',[ids.initial]))));
@@ -86,5 +95,31 @@ await test('Legacy homework synchronization rejects unrelated users',async()=>{a
 await test('Homework reminders and new-work notifications remain deduplicated',async()=>{await rpc(db,'generate_school_reminders');await rpc(db,'generate_school_reminders');assert.equal((await db.query("select count(*)::int n from notifications where type='homework_reminder' and user_id=$1 and entity_id=$2",[ids.student,uuid(42)])).rows[0].n,1);const id=await user('teacher',async()=>(await db.query("insert into assignments(teacher_id,class_id,subject_id,title,due_at) values($1,$2,$3,'تکلیف تازه',now()+interval '8 hours') returning id",[ids.teacher,ids.class,ids.subject])).rows[0].id);assert.equal((await db.query("select count(*)::int n from notifications where type='assignments' and user_id=$1 and entity_id=$2",[ids.student,id])).rows[0].n,1);assert.equal((await db.query('select count(*)::int n from homework_grades where assignment_id=$1',[id])).rows[0].n,3);});
 await test('Removed teacher assignments also revoke legacy group RPC access',async()=>{await user('manager',()=>db.query('delete from teacher_assignments where teacher_id=$1',[ids.teacher]));await user('teacher',()=>denied(()=>rpc(db,'archive_group_scores_v2',{p_group:uuid(40),p_keys:[uuid(41)+':'+ids.classmate]})));});
 await test('All new tables enable RLS and exam keys have no authenticated grant',async()=>{const r=await db.query("select relname,relrowsecurity from pg_class where relnamespace='public'::regnamespace and relkind='r' and relname in ('notifications','audit_logs','school_periods','timetable_entries','attendance_records','question_bank','question_options','exams','exam_questions','exam_question_keys','exam_attempts','exam_answers','calendar_events','forms','form_fields','form_submissions','form_answers','polls','poll_options','poll_votes','behavior_categories','behavior_events','extracurricular_classes','extracurricular_sessions','extracurricular_enrollments','appointment_slots','appointments')");assert.equal(r.rows.length,27);assert.ok(r.rows.every(x=>x.relrowsecurity));assert.equal((await db.query("select has_table_privilege('authenticated','exam_question_keys','select') v")).rows[0].v,false);});
+
+await test('Assignment file format rules default to all and reject invalid combinations',async()=>{
+ const row=(await db.query("select allowed_file_types from assignments where id=$1",[uuid(42)])).rows[0];
+ assert.deepEqual(row.allowed_file_types,['all']);
+ await db.query("update assignments set allowed_file_types=$1 where id=$2",[['pdf','word'],uuid(42)]);
+ assert.deepEqual((await db.query("select allowed_file_types from assignments where id=$1",[uuid(42)])).rows[0].allowed_file_types,['pdf','word']);
+ await assert.rejects(()=>db.query("update assignments set allowed_file_types=$1 where id=$2",[['all','pdf'],uuid(42)]),/assignments_allowed_file_types_valid/);
+ await assert.rejects(()=>db.query("update assignments set allowed_file_types=$1 where id=$2",[['exe'],uuid(42)]),/assignments_allowed_file_types_valid/);
+});
+await test('Storage upload guard is installed for private assignment files',async()=>{
+ const r=await db.query("select count(*)::int n from pg_trigger where tgname='assignment_upload_format_guard' and not tgisinternal");
+ assert.equal(r.rows[0].n,1);
+ assert.ok((await db.query("select data_type from information_schema.columns where table_schema='public' and table_name='assignments' and column_name='allowed_file_types'")).rows.length===1);
+});
+await test('Storage upload guard enforces the selected assignment format and MIME type',async()=>{
+ await db.query("update assignments set allowed_file_types=$1 where id=$2",[['pdf'],uuid(42)]);
+ await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:ids.student,role:'authenticated'})]);
+ try{
+  await db.query("insert into storage.objects(bucket_id,name,metadata) values('assignment-files',$1,$2)",[ids.student+'/'+uuid(42)+'/allowed.pdf',JSON.stringify({mimetype:'application/pdf'})]);
+  await assert.rejects(()=>db.query("insert into storage.objects(bucket_id,name,metadata) values('assignment-files',$1,$2)",[ids.student+'/'+uuid(42)+'/blocked.exe',JSON.stringify({mimetype:'application/octet-stream'})]),/ASSIGNMENT_FILE_TYPE_NOT_ALLOWED/);
+  await assert.rejects(()=>db.query("insert into storage.objects(bucket_id,name,metadata) values('assignment-files',$1,$2)",[ids.student+'/'+uuid(42)+'/wrong-mime.pdf',JSON.stringify({mimetype:'text/plain'})]),/ASSIGNMENT_FILE_MIME_NOT_ALLOWED/);
+ }finally{
+  await db.query("select set_config('request.jwt.claims','{}',false)");
+ }
+});
+
 console.log(`Database security tests: ${passed} passed.`);
 }catch(error){console.error(error.message,error.cause?.message);process.exitCode=1;}finally{await db.close();}

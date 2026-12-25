@@ -92,12 +92,29 @@ await test('School removal failure never falls back to deleting Auth',async()=>{
   assert.equal(result.mutations.length,1);
   assert.equal(result.mutations[0].kind,'rpc');
 });
-await test('Legacy public delete preserves Auth deletion after membership validation',async()=>{
+await test('Public-schema school removal deactivates membership without deleting shared Auth',async()=>{
   const result=await invoke({action:'delete',user_id:member});
   assert.deepEqual(result.result,{ok:true});
-  assert.deepEqual(result.mutations,[{kind:'authDelete',id:member}]);
+  assert.deepEqual(result.mutations,[{kind:'rpc',name:'apply_profile_patch',args:{p_user:member,p_actor:actor,p_patch:{active:false}}}]);
   assert.equal(result.queries.at(-1).id,member);
   assert.equal(result.clients.every(client=>client.options.db.schema==='public'),true);
+});
+await test('Public-schema deactivation failure never falls back to deleting Auth',async()=>{
+  const result=await invoke({action:'delete',user_id:member},{patchError:{message:'private database details'}});
+  assert.deepEqual(result.result,{ok:false,error:'PROFILE_DELETE_FAILED'});
+  assert.equal(result.mutations.length,1);
+  assert.equal(result.mutations[0].kind,'rpc');
+});
+await test('Public-schema reactivation changes only the school profile',async()=>{
+  const result=await invoke({action:'set_active',user_id:member,active:true});
+  assert.deepEqual(result.result,{ok:true,active:true});
+  assert.deepEqual(result.mutations,[{kind:'rpc',name:'apply_profile_patch',args:{p_user:member,p_actor:actor,p_patch:{active:true}}}]);
+});
+await test('Public-schema access activation rejects non-boolean input',()=>rejected({action:'set_active',user_id:member,active:'true'},{},'INVALID_DATA'));
+await test('Dedicated school schema reactivation uses the scoped profile patch',async()=>{
+  const result=await invoke({action:'set_active',user_id:member,active:true},{schema:'school'});
+  assert.deepEqual(result.result,{ok:true,active:true});
+  assert.deepEqual(result.mutations,[{kind:'rpc',name:'apply_profile_patch',args:{p_user:member,p_actor:actor,p_patch:{active:true}}}]);
 });
 await test('Legitimate member password reset is optional and never activates the forced-change gate',async()=>{
   const result=await invoke(update(member,'NewPassword123!'),{schema:'school'});

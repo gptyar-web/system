@@ -3,14 +3,17 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#055451" />
+  <meta name="theme-color" content="#08776e" />
+  <meta name="description" content="سامانه یکپارچه مدیریت آموزشی، حضور و غیاب، نمرات و ارتباطات مدرسه" />
   <meta name="referrer" content="no-referrer" />
   <title>سامانه آموزش و پرورش استان اصفهان</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/vazirmatn@33.0.3/Vazirmatn-Variable-font-face.css">
   <link rel="stylesheet" href="./styles.css?v=20261220j" />
   <link rel="stylesheet" href="./styles-v7.css?v=7.6.0" />
-  <link rel="stylesheet" href="./isfahan.css" />
+  <link rel="stylesheet" href="./isfahan.css?v=8.0.0" />
+  <link rel="stylesheet" href="./redesign.css?v=8.0.0" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icons/logo.svg?v=8.0.0">
   <link rel="icon" href="./assets/icons/favicon.ico?v=2" sizes="any">
   <link rel="icon" type="image/png" href="./assets/icons/favicon-32x32.png?v=2" sizes="32x32">
   <link rel="icon" type="image/png" href="./assets/icons/favicon-16x16.png?v=2" sizes="16x16">
@@ -44,7 +47,7 @@
   <section id="loginView" class="login-shell">
     <form id="loginForm" class="login-panel">
       <header class="identity">
-        <img src="./assets/icons/icon-192.png?v=2" alt="" width="62" height="62">
+        <img src="./assets/icons/logo.svg?v=8.0.0" alt="" width="62" height="62">
         <h1>سامانه آموزش و پرورش <span>استان اصفهان</span></h1>
       </header>
       <div class="welcome">
@@ -69,12 +72,12 @@
         ابتدا مقادیر Supabase را در فایل <code>config.js</code> تنظیم کنید.
       </div>
     </form>
-    <div class="city" aria-hidden="true"><img src="./assets/isfahan.webp" fetchpriority="high" alt=""></div>
+    <div class="city" aria-hidden="true"><img src="./assets/isfahan-campus.svg" fetchpriority="high" alt=""></div>
   </section>
 
   <section id="passwordView" class="password-shell hidden">
     <form id="passwordForm" class="password-card">
-      <img class="v7-brand-logo" src="./assets/icons/logo.svg?v=2" alt="نشان سامانه مدرسه">
+      <img class="v7-brand-logo" src="./assets/icons/logo.svg?v=8.0.0" alt="نشان سامانه مدرسه">
       <h1>تغییر رمز اولیه</h1>
       <p class="muted">برای ادامه استفاده از سامانه، رمز اولیه خود را تغییر دهید.</p>
       <div id="passwordFields" class="form-grid"></div>
@@ -87,7 +90,7 @@
     <button id="shade" type="button" aria-label="بستن منو" tabindex="-1"></button>
     <aside class="sidebar" id="schoolNav" aria-label="منوی سامانه">
       <div class="sidebar-brand">
-        <img class="v7-brand-logo small" src="./assets/icons/logo.svg?v=2" alt="نشان سامانه مدرسه">
+        <img class="v7-brand-logo small" src="./assets/icons/logo.svg?v=8.0.0" alt="نشان سامانه مدرسه">
         <div>
           <strong>آموزش و پرورش اصفهان</strong>
           <small id="schoolTitle">سامانه مدرسه</small>
