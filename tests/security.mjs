@@ -109,5 +109,17 @@ await test('Storage upload guard is installed for private assignment files',asyn
  assert.equal(r.rows[0].n,1);
  assert.ok((await db.query("select data_type from information_schema.columns where table_schema='public' and table_name='assignments' and column_name='allowed_file_types'")).rows.length===1);
 });
+await test('Storage upload guard enforces the selected assignment format and MIME type',async()=>{
+ await db.query("update assignments set allowed_file_types=$1 where id=$2",[['pdf'],uuid(42)]);
+ await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({sub:ids.student,role:'authenticated'})]);
+ try{
+  await db.query("insert into storage.objects(bucket_id,name,metadata) values('assignment-files',$1,$2)",[ids.student+'/'+uuid(42)+'/allowed.pdf',JSON.stringify({mimetype:'application/pdf'})]);
+  await assert.rejects(()=>db.query("insert into storage.objects(bucket_id,name,metadata) values('assignment-files',$1,$2)",[ids.student+'/'+uuid(42)+'/blocked.exe',JSON.stringify({mimetype:'application/octet-stream'})]),/ASSIGNMENT_FILE_TYPE_NOT_ALLOWED/);
+  await assert.rejects(()=>db.query("insert into storage.objects(bucket_id,name,metadata) values('assignment-files',$1,$2)",[ids.student+'/'+uuid(42)+'/wrong-mime.pdf',JSON.stringify({mimetype:'text/plain'})]),/ASSIGNMENT_FILE_MIME_NOT_ALLOWED/);
+ }finally{
+  await db.query("select set_config('request.jwt.claims','{}',false)");
+ }
+});
+
 console.log(`Database security tests: ${passed} passed.`);
 }catch(error){console.error(error.message,error.cause?.message);process.exitCode=1;}finally{await db.close();}
