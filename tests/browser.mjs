@@ -7,6 +7,9 @@ import { database } from './database-setup.mjs';
 import { seed,migrate,ids } from './fixtures.mjs';
 import {adapter} from './adapter.mjs';
 import {loadPinnedSheetJS} from './xlsx.mjs';
+const toAsciiDigits=(value)=>String(value)
+  .replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+  .replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES?process.env.CODEX_PRIMARY_RUNTIME_NODE_MODULES+'/playwright':'playwright');
 const sheetjsSource=await loadPinnedSheetJS();
@@ -81,7 +84,8 @@ await scoreRow.locator('.cont').fill('16');
 await scoreRow.locator('.fin').fill('19');
 assert.equal(await scoreRow.locator('.cont').inputValue(),'۱۶');
 assert.equal(await scoreRow.locator('.fin').inputValue(),'۱۹');
-assert.equal(await scoreRow.locator('.score-summary').textContent(),'17.50');
+// The UI localizes text nodes asynchronously; compare the numeric value independent of digit glyphs.
+assert.equal(toAsciiDigits(await scoreRow.locator('.score-summary').textContent()),'17.50');
 await teacher.page.click('#saveScores');
 await teacher.page.getByText('نمرات به‌صورت موقت ذخیره شدند.',{exact:true}).waitFor();
 const savedScore=await db.query("select continuous_score,final_score from scores where student_id=$1 and class_id=$2 and subject_id=$3 and period='نوبت اول'",[ids.student,ids.class,ids.subject]);
