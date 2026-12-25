@@ -888,8 +888,8 @@ async function saveScores(classId,subjectId,period){
     if(failed?.error) throw failed.error;
   }
 
-  toast("نمرات به‌صورت موقت ذخیره شدند.");
   await loadScoreGrid();
+  toast("نمرات به‌صورت موقت ذخیره شدند.");
 }
 function chooseLock(classId,subjectId,period,locked,isManager){
   const options=isManager?'<option value="continuous">تکوینی</option><option value="final">پایانی</option><option value="both">هر دو</option>':'<option value="continuous">تکوینی</option><option value="final">پایانی</option>';
@@ -1446,7 +1446,7 @@ function reviewSubmissionModal(sub){
     const score=status==="graded"?num($("#reviewScore").value):null;
     if(status==="graded"&&(score===null||score<0||score>20))throw new Error("نمره باید بین ۰ تا ۲۰ باشد.");
     const {error}=await state.sb.rpc("review_assignment_submission",{p_submission:sub.id,p_status:status,p_score:score,p_feedback:$("#reviewFeedback").value.trim()||null});
-    if(error)throw error;clearPageCache("homework:");toast(status==="graded"?"نمره تکلیف ثبت شد.":"تکلیف برای اصلاح بازگردانده شد.");renderHomework();
+    if(error)throw error;clearPageCache("homework:");toast(status==="graded"?"نمره تکلیف ثبت شد.":"تکلیف برای اصلاح بازگردانده شد.");await renderHomework();
   },"ثبت ارزیابی");
 }
 
