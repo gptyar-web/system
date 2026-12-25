@@ -70,6 +70,25 @@ await teacher.page.getByText('حضور و غیاب ذخیره شد.',{exact:true
 const savedAttendance=await db.query("select status,delay_minutes,note from attendance_records where student_id=$1 and class_id=$2 and subject_id=$3",[ids.student,ids.class,ids.subject]);
 assert.ok(savedAttendance.rows.some(row=>row.status==='late'&&Number(row.delay_minutes)===12&&row.note==='Browser regression'),'Teacher attendance was not persisted');
 assertions++;
+// Exercise teacher score entry through the UI and verify persisted test data.
+await navigate(teacher.page,'scores');
+await teacher.page.locator('#scoreCourse').selectOption(ids.class+'|'+ids.subject);
+await teacher.page.locator('#scorePeriod').selectOption('نوبت اول');
+// renderScores already loads the default course and period. Avoid overlapping grid requests.
+const scoreRow=teacher.page.locator('#scoreArea tr[data-student="'+ids.student+'"]');
+await scoreRow.waitFor();
+await scoreRow.locator('.cont').fill('16');
+await scoreRow.locator('.fin').fill('19');
+assert.equal(await scoreRow.locator('.cont').inputValue(),'۱۶');
+assert.equal(await scoreRow.locator('.fin').inputValue(),'۱۹');
+assert.equal(await scoreRow.locator('.score-summary').textContent(),'17.50');
+await teacher.page.click('#saveScores');
+await teacher.page.getByText('نمرات به‌صورت موقت ذخیره شدند.',{exact:true}).waitFor();
+const savedScore=await db.query("select continuous_score,final_score from scores where student_id=$1 and class_id=$2 and subject_id=$3 and period='نوبت اول'",[ids.student,ids.class,ids.subject]);
+assert.equal(savedScore.rows.length,1);
+assert.equal(Number(savedScore.rows[0].continuous_score),16);
+assert.equal(Number(savedScore.rows[0].final_score),19);
+assertions++;
 await teacher.context.close();
 const initial=await session('initial',{width:390,height:844});assert.equal(await initial.page.locator('#passwordView').isVisible(),true);assert.equal(await initial.page.locator('#appView').isVisible(),false);assertions++;await initial.context.close();
 assert.deepEqual(errors,[]);console.log(`Browser checks: ${assertions} passed; no JavaScript errors.`);
