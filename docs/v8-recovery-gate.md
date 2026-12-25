@@ -45,3 +45,12 @@ Database backup evidence, independent Storage-object backup evidence, and an iso
 - https://supabase.com/docs/guides/platform/backups
 - https://supabase.com/docs/guides/platform/clone-project
 - https://supabase.com/docs/guides/local-development/restoring-downloaded-backup
+
+
+## Latest validation (2026-12-25, 17:30 UTC)
+
+- The requested CI run [50746730863](https://github.com/gptyar-web/system/actions/runs/50746730863), attempt 2, was rechecked directly: browser and tests jobs both succeeded; browser reported 56 checks. The historical `npm ci` output on the then-current main commit reported one high-severity advisory, so this result is not evidence of a clean dependency audit.
+- The locale-stable teacher score assertion was validated by [run 51814845812](https://github.com/gptyar-web/system/actions/runs/51814845812): browser and tests jobs succeeded. The separate [audit run 51814845816](https://github.com/gptyar-web/system/actions/runs/51814845816) also succeeded, including `npm audit --audit-level=low`, check, unit tests, and browser tests.
+- PR [#23](https://github.com/gptyar-web/system/pull/23) was merged into `v8/00-stabilization` at commit `342900c1276629f116a516ab6a911da4e225164b`. It changes only the browser-test assertion to normalize Persian and Arabic-Indic digits; no application code or data path changed.
+- New post-merge validation [run 51822081659](https://github.com/gptyar-web/system/actions/runs/51822081659) and dependency audit [run 51822081613](https://github.com/gptyar-web/system/actions/runs/51822081613) were still in progress when checked. Do not treat them as successful until completed.
+- Database backup, separate Storage-object backup, and isolated restore remain **NOT VERIFIED**. This documentation update does not satisfy the recovery gate.
