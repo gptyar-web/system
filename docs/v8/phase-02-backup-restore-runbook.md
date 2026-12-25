@@ -97,3 +97,33 @@ After the gate passes, schema isolation must be proposed in a separate migration
 - The available Supabase connector in this execution exposes project/database, migration, issue, and Edge Function operations but no Storage-object export or backup-download action. Database backup download/restore is also not available through the connected actions. Therefore neither backup can be claimed complete.
 - The organization-level quote for a Supabase development branch is USD 0.01344 per hour. No branch was created because this is a recurring charge and the required explicit cost approval has not been provided.
 - The recovery gate remains **CLOSED**. Do not start schema migration or production data movement until protected manual database and Storage exports are restored and verified in an isolated environment.
+
+## Latest stabilization evidence (2026-12-25, 19:26 UTC)
+
+- Stabilization branch: `v8/00-stabilization`, verified head `76f693a108d43b67a77c8737fb727bd5ba87b432`.
+- [PR #24](https://github.com/gptyar-web/system/pull/24) added synthetic browser coverage for teacher assignment grading and cross-class denial; it was merged into the stabilization branch.
+- [PR #25](https://github.com/gptyar-web/system/pull/25) fixed the asynchronous teacher grading refresh race and was merged into the stabilization branch at `76f693a108d43b67a77c8737fb727bd5ba87b432`.
+- Post-merge [validation run 51830725476](https://github.com/gptyar-web/system/actions/runs/51830725476) completed successfully. The browser job reported **75 checks passed and no JavaScript errors**.
+- Post-merge [validation run 51830719535](https://github.com/gptyar-web/system/actions/runs/51830719535) and [dependency audit run 51830719551](https://github.com/gptyar-web/system/actions/runs/51830719551) both completed successfully. The audit job ran `npm audit --audit-level=low` and reported zero vulnerabilities.
+- The teacher browser suite uses synthetic fixtures and a local PostgreSQL/PGlite adapter. It verifies persisted attendance and score writes, assignment status/score/feedback/reviewer identity, and rejection of a second teacher attempting to grade another class's submission. It does **not** write to production.
+- The requested historical [CI run 50746730863](https://github.com/gptyar-web/system/actions/runs/50746730863), attempt 2, remains successful with 56 browser checks. Its old `npm ci` vulnerability finding applies to the old `main` commit, not the audited stabilization lockfile.
+- The stabilization PR [#19](https://github.com/gptyar-web/system/pull/19) remains Draft and targets `main`; `main` has not received the stabilization changes.
+- Database export, independent Storage-object export, and isolated restore remain **NOT VERIFIED**. The recovery gate remains closed; no schema migration or production data movement is authorized by this evidence.
+
+## Supabase CLI v3 backup-scope caveat (verified 2026-12-25)
+
+The standard `supabase db dump` command is **not a complete project backup** by itself:
+
+- The CLI excludes Supabase-managed schemas, including `auth`, `storage`, and extension-managed schemas. Its default dump is schema-only and does not include data or custom roles; the runbook's separate role/schema/data commands cover only the schemas included by that CLI command.
+- Preserve Auth separately. The official Auth migration guidance describes exporting/restoring the `auth` schema (including users and identities) through a full backup or a tested SQL export/import workflow. Keep the export encrypted and outside Git. If the destination uses a different signing key, existing access/refresh tokens become invalid and users must sign in again.
+- Preserve Storage separately in three parts: bucket configuration, `storage.objects` metadata, and the actual object bytes. A byte-only archive or a database dump that excludes `storage` is incomplete.
+- Restore and compare application schemas/data, Auth users/identities, Storage metadata/object bytes, customizations on managed schemas (including Auth/Storage triggers and RLS policies), extensions, roles/grants, and project configuration as distinct acceptance items.
+
+Official references:
+- [Supabase CLI v3 `db dump` reference](https://supabase.com/docs/reference/cli/supabase-config)
+- [Backup and Restore using the CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+- [Migrating Auth Users Between Supabase Projects](https://supabase.com/kb/troubleshooting/migrating-auth-users-between-projects)
+- [Downloading Storage Objects](https://supabase.com/docs/guides/storage/management/download-objects)
+
+Do not mark the recovery gate complete until Auth and Storage are independently restored and verified alongside the application database.
+
