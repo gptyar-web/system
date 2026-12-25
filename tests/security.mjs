@@ -121,5 +121,12 @@ await test('Storage upload guard enforces the selected assignment format and MIM
  }
 });
 
+
+await test('Assignment upload guard pins a trusted search_path',async()=>{
+ const r=await db.query("select proconfig from pg_proc where oid='public.enforce_assignment_upload_format()'::regprocedure");
+ const settings=r.rows[0]?.proconfig||[];
+ assert.ok(settings.some(value=>value.replace(/\s+/g,'')==='search_path=pg_catalog,pg_temp'),'SECURITY DEFINER upload guard must use trusted pg_catalog and place pg_temp last');
+});
+
 console.log(`Database security tests: ${passed} passed.`);
 }catch(error){console.error(error.message,error.cause?.message);process.exitCode=1;}finally{await db.close();}
